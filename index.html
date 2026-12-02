@@ -465,7 +465,7 @@
           </span>
         </div>
         <p class="text-xs text-slate-600">
-          비워 두면 별도 폴더 지정 없이 <strong>내 Google Drive</strong>로 바로 저장됩니다. 특정 폴더로 지정하려면 폴더 링크 또는 ID를 입력하세요.
+          비워 두면 Google Drive에 <strong>자동 생성 폴더(한들물빛중_분실물_사진)</strong>가 만들어져 저장됩니다. 특정 폴더로 지정하려면 폴더 링크 또는 ID를 입력하세요.
         </p>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="driveFolderInput" type="text" placeholder="비워 두면 내 드라이브 바로 저장 · 특정 폴더 링크/ID 입력 가능"
@@ -1205,11 +1205,17 @@
 
       try {
         let photoUrl = "";
+        const lostCreatedAtMs = Date.now();
         if (lostPhotoState.urlOrData) {
           if (lostPhotoState.urlOrData.startsWith("data:image/jpeg") && lostPhotoState.fileName) {
             photoUrl = await uploadToGoogleDrive({
               dataUrl: lostPhotoState.urlOrData,
               fileName: lostPhotoState.fileName
+            }, {
+              itemNumber: null,
+              createdAtMs: lostCreatedAtMs,
+              itemName: cleanName,
+              ext: "jpg"
             });
           } else {
             photoUrl = lostPhotoState.urlOrData;
@@ -1237,7 +1243,7 @@
           memo: combinedMemo,
           photoUrl,
           status: "대기중",
-          createdAtMs: Date.now(),
+          createdAtMs: lostCreatedAtMs,
           createdAt: serverTimestamp()
         });
 
@@ -2017,18 +2023,62 @@
       document.getElementById(target === "report" ? "reportPhotoStatus" : "adminPhotoStatus").textContent = "사진이 제거되었습니다.";
     };
 
-    async function uploadToGoogleDrive(photoObj) {
+    function formatCompactDateTimeForFile(msOrDate = Date.now()) {
+      const d = (msOrDate instanceof Date) ? msOrDate : new Date(Number(msOrDate) || Date.now());
+      const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
+      const yyyy = String(safeDate.getFullYear());
+      const mm = String(safeDate.getMonth() + 1).padStart(2, "0");
+      const dd = String(safeDate.getDate()).padStart(2, "0");
+      const hh = String(safeDate.getHours()).padStart(2, "0");
+      const min = String(safeDate.getMinutes()).padStart(2, "0");
+      const ss = String(safeDate.getSeconds()).padStart(2, "0");
+      return `${yyyy}${mm}${dd}${hh}${min}${ss}`;
+    }
+
+    function sanitizeDriveFilePart(rawText, fallback = "미상물품") {
+      const cleaned = String(rawText || "")
+        .replace(/[\\/:*?"<>|#%]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      return cleaned || fallback;
+    }
+
+    function buildReceiptPhotoFileName({ itemNumber = null, createdAtMs = Date.now(), itemName = "", ext = "jpg" } = {}) {
+      const numPart = (Number.isInteger(Number(itemNumber)) && Number(itemNumber) > 0)
+        ? String(Number(itemNumber))
+        : "미채번";
+      const dtPart = formatCompactDateTimeForFile(createdAtMs);
+      const namePart = sanitizeDriveFilePart(itemName, "미상물품");
+      const cleanExt = String(ext || "jpg").replace(/^\./, "").toLowerCase() || "jpg";
+      return `${numPart}_${dtPart}_${namePart}.${cleanExt}`;
+    }
+
+    async function uploadToGoogleDrive(photoObj, meta = {}) {
       if (!photoObj || !photoObj.dataUrl) return "";
+      const extMatch = String(photoObj.dataUrl).match(/^data:image\/([a-zA-Z0-9+]+);base64,/);
+      const rawExt = extMatch ? extMatch[1].replace("jpeg", "jpg") : "jpg";
+      const resolvedFileName = meta.fileName
+        || buildReceiptPhotoFileName({
+             itemNumber: meta.itemNumber ?? null,
+             createdAtMs: meta.createdAtMs ?? Date.now(),
+             itemName: meta.itemName ?? "",
+             ext: rawExt
+           })
+        || photoObj.fileName
+        || `미채번_${formatCompactDateTimeForFile(Date.now())}_미상물품.${rawExt}`;
+
       const folderIdToSend = extractFolderIdFromInput(activeDriveFolderId || document.getElementById("driveFolderInput")?.value || "");
       const res = await fetch(APPS_SCRIPT_UPLOAD_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           imageBase64: photoObj.dataUrl,
-          mimeType: "image/jpeg",
-          fileName: photoObj.fileName,
+          mimeType: `image/${rawExt === "jpg" ? "jpeg" : rawExt}`,
+          fileName: resolvedFileName,
           folderId: folderIdToSend,
-          uploadToRootIfEmpty: !folderIdToSend
+          autoCreateFolder: !folderIdToSend,
+          defaultFolderName: "한들물빛중_분실물_사진",
+          uploadToRootIfEmpty: false
         })
       });
 
@@ -2079,7 +2129,13 @@
 
       try {
         const cleanFinderStudent = filterNeutralityAndRewardText(rawFinderStudent).cleanedText;
-        const photoUrl = await uploadToGoogleDrive(photoState.report);
+        const reportCreatedAtMs = Date.now();
+        const photoUrl = await uploadToGoogleDrive(photoState.report, {
+          itemNumber: null,
+          createdAtMs: reportCreatedAtMs,
+          itemName,
+          ext: "jpg"
+        });
         await addDoc(itemsCol, {
           itemNumber: null,
           finderStudent: cleanFinderStudent,
@@ -2091,7 +2147,7 @@
           memo,
           photoUrl,
           status: selectedReportCategory === "음식물" ? "폐기완료" : "대기중",
-          createdAtMs: Date.now(),
+          createdAtMs: reportCreatedAtMs,
           createdAt: serverTimestamp()
         });
 
@@ -2123,12 +2179,18 @@
       btn.textContent = "등록 중...";
 
       try {
+        const adminCreatedAtMs = Date.now();
+        const nextNumber = await allocateNextItemNumber();
         let photoUrl = "";
         if (photoState.admin.dataUrl) {
-          photoUrl = await uploadToGoogleDrive(photoState.admin);
+          photoUrl = await uploadToGoogleDrive(photoState.admin, {
+            itemNumber: nextNumber,
+            createdAtMs: adminCreatedAtMs,
+            itemName,
+            ext: "jpg"
+          });
         }
 
-        const nextNumber = await allocateNextItemNumber();
         await addDoc(itemsCol, {
           itemNumber: nextNumber,
           category,
@@ -2138,8 +2200,8 @@
           memo,
           photoUrl,
           status: "보관중",
-          createdAtMs: Date.now(),
-          approvedAtMs: Date.now(),
+          createdAtMs: adminCreatedAtMs,
+          approvedAtMs: adminCreatedAtMs,
           createdAt: serverTimestamp()
         });
 
@@ -3036,7 +3098,12 @@
 
         let photoUrl = document.getElementById("editPhotoUrl").value.trim();
         if (editModalPhotoObj && editModalPhotoObj.dataUrl) {
-          photoUrl = await uploadToGoogleDrive(editModalPhotoObj);
+          photoUrl = await uploadToGoogleDrive(editModalPhotoObj, {
+            itemNumber,
+            createdAtMs,
+            itemName,
+            ext: "jpg"
+          });
         } else if (photoUrl) {
           photoUrl = photoUrl.startsWith("data:image/") ? photoUrl : toThumbnailUrl(photoUrl);
         }
