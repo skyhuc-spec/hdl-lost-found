@@ -294,6 +294,9 @@
           <button type="button" onclick="saveNewAdminPin()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shrink-0">
             비밀번호 저장
           </button>
+          <button type="button" onclick="resetAdminPin()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold shrink-0">
+            초기화
+          </button>
         </div>
       </div>
 
@@ -452,7 +455,18 @@
       report: { dataUrl: "", fileName: "" },
       admin: { dataUrl: "", fileName: "" }
     };
-    let isAdminLoggedIn = false;
+    const ADMIN_SESSION_KEY = "hdl_lost_found_admin_authed_v1";
+    let isAdminLoggedIn = sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
+    let settingsLoaded = false;
+    let resolveSettingsLoaded;
+    const settingsLoadedPromise = new Promise((resolve) => {
+      resolveSettingsLoaded = resolve;
+    });
+
+    if (isAdminLoggedIn) {
+      const lockEl = document.getElementById("adminLockIcon");
+      if (lockEl) lockEl.textContent = "🔓";
+    }
 
     async function hashPin(pinText) {
       const encoder = new TextEncoder();
@@ -464,6 +478,8 @@
     onSnapshot(settingsDocRef, (snap) => {
       const data = snap.exists() ? snap.data() : {};
       configuredAdminPinHash = data.adminPinHash || "";
+      settingsLoaded = true;
+      if (resolveSettingsLoaded) resolveSettingsLoaded();
 
       if (data.driveFolderId) {
         activeDriveFolderId = data.driveFolderId;
@@ -545,14 +561,73 @@
       return Date.now();
     }
 
+    function normalizeCellText(val) {
+      return String(val ?? "")
+        .replace(/\r\n|\r|\n/g, " / ")
+        .replace(/\s+\/\s+/g, " / ")
+        .trim();
+    }
+
+    // 한 셀 안에 줄바꿈(습득자 여러 명 등)이 들어간 탭 구분 텍스트도 행 단위로 정확히 분리
+    function parseDelimitedRows(rawText) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      const text = String(rawText || "");
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === "\t") {
+            row.push(normalizeCellText(field));
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(normalizeCellText(field));
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(normalizeCellText(field));
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      if (field.length > 0 || row.length > 0) {
+        row.push(normalizeCellText(field));
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
     async function importRowsArray(rowsArray, statusEl) {
       let maxNum = 0;
       let importedCount = 0;
 
       for (let i = 0; i < rowsArray.length; i++) {
         const cols = Array.isArray(rowsArray[i])
-          ? rowsArray[i].map(c => String(c ?? "").trim())
-          : String(rowsArray[i] || "").split("\t").map(c => c.trim());
+          ? rowsArray[i].map(c => normalizeCellText(c))
+          : String(rowsArray[i] || "").split("\t").map(c => normalizeCellText(c));
 
         const c0 = cols[0] || "";
         const c1 = cols[1] || "";
@@ -646,10 +721,10 @@
       }
       const btn = document.getElementById("bulkImportBtn");
       const statusEl = document.getElementById("bulkImportStatus");
-      const lines = rawText.split(/\r?\n/).filter(l => l.trim());
+      const parsedRows = parseDelimitedRows(rawText).filter(r => r.some(cell => cell.length > 0));
       btn.disabled = true;
       try {
-        const { importedCount, maxNum } = await importRowsArray(lines, statusEl);
+        const { importedCount, maxNum } = await importRowsArray(parsedRows, statusEl);
         document.getElementById("bulkPasteInput").value = "";
         statusEl.textContent = `완료: 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
         alert(`${importedCount}건이 등록되었습니다.`);
@@ -751,8 +826,16 @@
     };
 
     window.handleAdminNavClick = async function() {
+      if (!settingsLoaded) {
+        await Promise.race([
+          settingsLoadedPromise,
+          new Promise((r) => setTimeout(r, 1500))
+        ]);
+      }
+
       if (isAdminLoggedIn) {
         switchMainView("admin");
+        renderAdminLists();
         return;
       }
 
@@ -778,6 +861,7 @@
           }, { merge: true });
           configuredAdminPinHash = pinHash;
           isAdminLoggedIn = true;
+          sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
           document.getElementById("adminLockIcon").textContent = "🔓";
           alert("관리자 비밀번호가 설정되었습니다.");
           switchMainView("admin");
@@ -793,11 +877,26 @@
       const inputHash = await hashPin(inputPass);
       if (inputHash === configuredAdminPinHash) {
         isAdminLoggedIn = true;
+        sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
         document.getElementById("adminLockIcon").textContent = "🔓";
         switchMainView("admin");
         renderAdminLists();
       } else {
         alert("비밀번호가 일치하지 않습니다.");
+      }
+    };
+
+    window.resetAdminPin = async function() {
+      if (!confirm("저장된 관리자 비밀번호를 초기화하시겠습니까? 다음 접속 시 새 비밀번호를 다시 설정하게 됩니다.")) return;
+      try {
+        await setDoc(settingsDocRef, {
+          adminPinHash: "",
+          pinUpdatedAtMs: Date.now()
+        }, { merge: true });
+        configuredAdminPinHash = "";
+        alert("관리자 비밀번호가 초기화되었습니다.");
+      } catch (err) {
+        alert("초기화 실패: " + err.message);
       }
     };
 
@@ -833,6 +932,7 @@
 
     window.logoutAdmin = function() {
       isAdminLoggedIn = false;
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
       document.getElementById("adminLockIcon").textContent = "🔐";
       switchMainView("public");
     };
