@@ -127,6 +127,19 @@
 
       <!-- 카테고리 & 검색 & 학생용 상세 필터 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <span class="text-xs font-extrabold text-slate-700">👁️ 보기 방식 선택</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" id="publicViewModeSwitch">
+            <button type="button" id="viewModePhotoBtn" data-mode="photo" onclick="setPublicViewMode('photo')"
+              class="px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm transition">
+              🖼️ 사진과 함께 보기
+            </button>
+            <button type="button" id="viewModeCompactBtn" data-mode="compact" onclick="setPublicViewMode('compact')"
+              class="px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition">
+              📋 목록만 보기
+            </button>
+          </div>
+        </div>
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="publicCategoryTabs">
           <button type="button" data-cat="전체" class="chip-btn active shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">전체</button>
           <button type="button" data-cat="교복·체육복" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">교복·체육복</button>
@@ -969,6 +982,26 @@
     let selectedStoredIds = new Set();
     let activeDriveFolderId = "";
     let configuredAdminPinHash = "";
+    let publicViewMode = "photo";
+    function syncPublicViewModeButtons() {
+      const photoBtn = document.getElementById("viewModePhotoBtn");
+      const compactBtn = document.getElementById("viewModeCompactBtn");
+      if (photoBtn) {
+        photoBtn.className = publicViewMode === "photo"
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm transition"
+          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
+      }
+      if (compactBtn) {
+        compactBtn.className = publicViewMode === "compact"
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-blue-600 text-white shadow-sm transition"
+          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
+      }
+    }
+    window.setPublicViewMode = function(mode) {
+      publicViewMode = mode === "compact" ? "compact" : "photo";
+      syncPublicViewModeButtons();
+      renderPublicFeed();
+    };
     let selectedPublicCategory = "전체";
     let selectedAdminStoredCategory = "전체";
     let selectedAdminStatusFilter = "보관중";
@@ -2053,6 +2086,60 @@
       return `${numPart}_${dtPart}_${namePart}.${cleanExt}`;
     }
 
+    function extractGoogleDriveFileId(urlOrId) {
+      const raw = String(urlOrId || "").trim();
+      if (!raw) return "";
+      if (/^[a-zA-Z0-9_-]{20,}$/.test(raw)) return raw;
+      const dMatch = raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (dMatch && dMatch[1]) return dMatch[1];
+      const lhMatch = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      if (lhMatch && lhMatch[1]) return lhMatch[1];
+      const idMatch = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idMatch && idMatch[1]) return idMatch[1];
+      return "";
+    }
+
+    function guessExtFromUrlOrMime(url, fallbackExt = "jpg") {
+      const clean = String(url || "").split("?")[0].toLowerCase();
+      const m = clean.match(/\.(jpg|jpeg|png|webp|gif|heic)$/);
+      if (m && m[1]) return m[1] === "jpeg" ? "jpg" : m[1];
+      return String(fallbackExt || "jpg").replace(/^\./, "").toLowerCase() || "jpg";
+    }
+
+    async function renameGoogleDriveFileIfNeeded({ photoUrl = "", itemNumber = null, createdAtMs = Date.now(), itemName = "", ext = "jpg" } = {}) {
+      const fileId = extractGoogleDriveFileId(photoUrl);
+      if (!fileId) return { renamed: false, fileName: "", photoUrl: photoUrl || "" };
+
+      const resolvedExt = guessExtFromUrlOrMime(photoUrl, ext);
+      const targetFileName = buildReceiptPhotoFileName({
+        itemNumber,
+        createdAtMs,
+        itemName,
+        ext: resolvedExt
+      });
+
+      const res = await fetch(APPS_SCRIPT_UPLOAD_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "renameFile",
+          fileId,
+          fileName: targetFileName
+        })
+      });
+
+      const data = await res.json();
+      if (!data.success) {
+        throw new Error(data.error || "Google Drive 파일명 변경 실패");
+      }
+      const nextUrl = data.imageUrl ? toThumbnailUrl(data.imageUrl) : toThumbnailUrl(photoUrl);
+      return {
+        renamed: true,
+        fileName: data.fileName || targetFileName,
+        photoUrl: nextUrl || photoUrl
+      };
+    }
+
     async function uploadToGoogleDrive(photoObj, meta = {}) {
       if (!photoObj || !photoObj.dataUrl) return "";
       const extMatch = String(photoObj.dataUrl).match(/^data:image\/([a-zA-Z0-9+]+);base64,/);
@@ -2242,12 +2329,41 @@
 
     window.approvePendingItem = async function(docId) {
       try {
+        const targetItem = allItems.find(i => i.id === docId);
         const nextNum = await allocateNextItemNumber();
+        const approvedAtMs = Date.now();
+        const createdMs = targetItem?.createdAtMs || approvedAtMs;
+        const itemName = targetItem?.itemName || "";
+        let nextPhotoUrl = targetItem?.photoUrl || "";
+        let renameNote = "";
+
+        if (nextPhotoUrl && !nextPhotoUrl.startsWith("data:")) {
+          try {
+            const renamedInfo = await renameGoogleDriveFileIfNeeded({
+              photoUrl: nextPhotoUrl,
+              itemNumber: nextNum,
+              createdAtMs,
+              itemName
+            });
+            if (renamedInfo.renamed && renamedInfo.photoUrl) {
+              nextPhotoUrl = renamedInfo.photoUrl;
+              renameNote = `\n파일명 동기화: ${renamedInfo.fileName}`;
+            }
+          } catch (renameErr) {
+            renameNote = `\n(참고: Drive 파일명 자동 변경은 건너뜀 - ${renameErr.message})`;
+          }
+        }
+
         await updateDoc(doc(db, "lostItems", docId), {
           itemNumber: nextNum,
+          photoUrl: nextPhotoUrl,
           status: "보관중",
-          approvedAtMs: Date.now()
+          approvedAtMs
         });
+
+        if (renameNote) {
+          alert(`#${nextNum}번으로 승인 및 채번되었습니다.${renameNote}`);
+        }
       } catch (err) {
         alert("승인 처리 오류: " + err.message);
       }
@@ -2343,6 +2459,11 @@
       const grid = document.getElementById("publicFeedGrid");
       const empty = document.getElementById("publicEmptyState");
 
+      const isCompactMode = publicViewMode === "compact";
+      grid.className = isCompactMode
+        ? "grid grid-cols-1 divide-y divide-slate-200 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
+        : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+
       if (storedList.length === 0) {
         grid.innerHTML = "";
         empty.classList.remove("hidden");
@@ -2355,20 +2476,59 @@
           const imgSrc = toThumbnailUrl(item.photoUrl || "");
           const safeTitle = maskStudentNameForPublic(item.itemName || "");
           const safeLoc = maskStudentNameForPublic(item.location || "");
+          const remClass = daysLeft <= 5 && item.category !== "현금" ? "text-rose-600 font-bold" : "text-blue-700 font-semibold";
+          const remText = item.category === "현금" ? "연말까지 보관" : `보관 ${daysLeft}일 남음`;
+
+          if (isCompactMode) {
+            return `
+              <article class="p-3 hover:bg-slate-50 transition flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <button type="button" ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber ?? "-"} ${escapeHtml(safeTitle)}')"` : "disabled"}
+                    title="${imgSrc ? "클릭하면 사진이 크게 열립니다" : "사진 없음"}"
+                    class="w-12 h-12 rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center shrink-0 overflow-hidden ${imgSrc ? "cursor-pointer hover:ring-2 hover:ring-blue-400" : "cursor-default"}">
+                    ${imgSrc
+                      ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeTitle)}" loading="lazy" class="w-full h-full object-contain p-0.5" />`
+                      : `<span class="text-[10px] text-slate-400 font-semibold">무사진</span>`
+                    }
+                  </button>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold font-mono">#${item.itemNumber ?? "-"}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">${escapeHtml(item.category || "")}</span>
+                      <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(safeTitle)}</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5 truncate">습득 위치: ${escapeHtml(safeLoc)} · 접수 ${dateStr}</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0 space-y-0.5">
+                  <div class="text-xs ${remClass}">${remText}</div>
+                  ${imgSrc
+                    ? `<button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber ?? "-"} ${escapeHtml(safeTitle)}')" class="text-[11px] font-bold text-blue-600 hover:underline">🔍 사진 확대</button>`
+                    : `<span class="text-[11px] text-slate-400">사진 없음</span>`
+                  }
+                </div>
+              </article>
+            `;
+          }
 
           return `
             <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-              <div class="relative h-48 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber ?? "-"} ${escapeHtml(safeTitle)}')">
+              <div class="relative h-40 bg-slate-50 border-b border-slate-100 flex items-center justify-center p-2 ${imgSrc ? "cursor-pointer group" : ""}"
+                ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber ?? "-"} ${escapeHtml(safeTitle)}')"` : ""}>
                 ${imgSrc
-                  ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeTitle)}" loading="lazy" class="w-full h-full object-cover" />`
+                  ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeTitle)}" loading="lazy" class="max-h-full max-w-full object-contain rounded-lg transition-transform duration-150 group-hover:scale-[1.03]" />`
                   : `<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">사진 없음</div>`
                 }
-                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold">
+                <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-slate-900/85 text-white text-xs font-extrabold">
                   #${item.itemNumber ?? "-"}
                 </span>
-                <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 text-slate-700 text-[11px] font-bold border border-slate-200">
+                <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-white/95 text-slate-700 text-[11px] font-bold border border-slate-200">
                   ${escapeHtml(item.category || "")}
                 </span>
+                ${imgSrc
+                  ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/70 text-white text-[10px] font-semibold">🔍 클릭해 확대</span>`
+                  : ""
+                }
               </div>
               <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
                 <div>
@@ -2377,8 +2537,8 @@
                 </div>
                 <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                   <span>접수 ${dateStr}</span>
-                  <span class="${daysLeft <= 5 && item.category !== "현금" ? "text-rose-600 font-bold" : "text-blue-700 font-semibold"}">
-                    ${item.category === "현금" ? "연말까지 보관" : `보관 ${daysLeft}일 남음`}
+                  <span class="${remClass}">
+                    ${remText}
                   </span>
                 </div>
               </div>
@@ -3097,6 +3257,7 @@
         }
 
         let photoUrl = document.getElementById("editPhotoUrl").value.trim();
+        let syncedFileName = "";
         if (editModalPhotoObj && editModalPhotoObj.dataUrl) {
           photoUrl = await uploadToGoogleDrive(editModalPhotoObj, {
             itemNumber,
@@ -3106,6 +3267,23 @@
           });
         } else if (photoUrl) {
           photoUrl = photoUrl.startsWith("data:image/") ? photoUrl : toThumbnailUrl(photoUrl);
+          const numberChanged = (existing.itemNumber ?? null) !== (itemNumber ?? null);
+          const dateChanged = (existing.createdAtMs || 0) !== (createdAtMs || 0);
+          const nameChanged = (existing.itemName || "") !== itemName;
+          if (!photoUrl.startsWith("data:") && (numberChanged || dateChanged || nameChanged)) {
+            try {
+              const renamedInfo = await renameGoogleDriveFileIfNeeded({
+                photoUrl,
+                itemNumber,
+                createdAtMs,
+                itemName
+              });
+              if (renamedInfo.renamed) {
+                photoUrl = renamedInfo.photoUrl || photoUrl;
+                syncedFileName = renamedInfo.fileName || "";
+              }
+            } catch (_) {}
+          }
         }
 
         await updateDoc(doc(db, "lostItems", docId), {
@@ -3140,7 +3318,9 @@
         }
 
         closeAdminEditModal();
-        alert("습득물 정보가 수정되었습니다.");
+        alert(syncedFileName
+          ? `습득물 정보가 수정되었고 Drive 파일명도 "${syncedFileName}"(으)로 맞춰졌습니다.`
+          : "습득물 정보가 수정되었습니다.");
       } catch (err) {
         alert("수정 저장 실패: " + err.message);
       } finally {
