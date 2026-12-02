@@ -60,15 +60,16 @@
         <button id="navPublicBtn" onclick="switchMainView('public')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm transition">
           보관 습득물 찾기
         </button>
-        <button id="navLostBoardBtn" onclick="switchMainView('lostBoard')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 flex items-center gap-1.5 transition">
-          <span>📋 분실물 찾기 게시판</span>
-          <span id="lostBoardBadgeHeader" class="px-1.5 py-0.5 bg-amber-500 text-white text-[11px] rounded-full font-extrabold">0</span>
+        <button id="navReportBtn" onclick="switchMainView('report')" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 flex flex-col items-center justify-center leading-tight transition">
+          <span>+ 습득물 신고</span>
+          <span class="text-[11px] font-semibold opacity-85 mt-0.5">주웠어요</span>
         </button>
-        <button id="navReportBtn" onclick="switchMainView('report')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
-          + 습득물 신고
-        </button>
-        <button id="navLostReportBtn" onclick="switchMainView('lostReport')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition">
-          🔎 분실물 신고
+        <button id="navLostReportBtn" onclick="switchMainView('lostBoard')" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 flex flex-col items-center justify-center leading-tight transition">
+          <span class="flex items-center gap-1">
+            <span>🔎 분실물 신고</span>
+            <span id="lostBoardBadgeHeader" class="px-1.5 py-0.2 bg-amber-500 text-white text-[10px] rounded-full font-extrabold">0</span>
+          </span>
+          <span class="text-[11px] font-semibold opacity-90 mt-0.5">잃어버렸어요ㅠ</span>
         </button>
         <button id="navAdminBtn" onclick="handleAdminNavClick()" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 flex items-center gap-1.5 transition">
           <span id="adminLockIcon">🔐</span>
@@ -206,8 +207,8 @@
             <p class="text-xs text-slate-600">현재 게시 중인 분실 신고 <strong><span id="approvedLostCountInline">0</span>건</strong> · 발견 시 학생안전부 전달 제보를 남길 수 있습니다.</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="switchMainView('lostReport')" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold transition">
-              + 나도 분실물 신고하기
+            <button type="button" onclick="openLostBoardWithWrite()" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold transition">
+              ✏️ 게시판에서 글쓰기
             </button>
             <button type="button" onclick="switchMainView('lostBoard')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
               게시판 전체보기 →
@@ -234,10 +235,84 @@
             <div class="text-[11px] text-slate-500 font-medium">게시 중</div>
             <div class="text-xl font-extrabold text-amber-700"><span id="approvedLostCount">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">건</span></div>
           </div>
-          <button type="button" onclick="switchMainView('lostReport')" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
-            🔎 분실물 신고하기
+          <button type="button" id="toggleBoardWriteBtn" onclick="toggleInlineLostWritePanel()" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+            ✏️ 글쓰기 (분실물 신고)
           </button>
         </div>
+      </div>
+
+      <!-- 게시판 내 바로 글쓰기 패널 -->
+      <div id="inlineLostWritePanel" class="hidden bg-amber-50/70 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <form id="inlineLostReportForm" onsubmit="handleInlineLostReportSubmit(event)" class="space-y-4">
+          <div class="flex items-center justify-between border-b border-amber-200 pb-2.5">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">✏️ 분실물 찾기 게시글 작성</h3>
+              <p class="text-xs text-slate-600 mt-0.5">작성 후 등록하면 <strong>관리자 승인</strong>을 거쳐 게시판에 공개됩니다.</p>
+            </div>
+            <button type="button" onclick="toggleInlineLostWritePanel(false)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">닫기 ✕</button>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">신고자 학번·이름 (관리자 확인용 · 게시판 미노출)</label>
+            <input id="inlineLostReporterStudent" type="text" placeholder="예: 20312 김철수 (관리자만 확인 가능)"
+              class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">1. 무엇을 잃어버렸나요? (물품명) <span class="text-rose-500">*</span></label>
+              <input id="inlineLostItemName" type="text" required placeholder="예: 에어팟 프로, 체육복 상의"
+                class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">분류 <span class="text-rose-500">*</span></label>
+              <select id="inlineLostCategory" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="교복·체육복">교복·체육복</option>
+                <option value="사복·외투">사복·외투</option>
+                <option value="전자기기·귀중품">전자기기·귀중품</option>
+                <option value="학용품·잡화">학용품·잡화</option>
+                <option value="현금">현금</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">2. 언제 잃어버렸나요? <span class="text-rose-500">*</span></label>
+              <input id="inlineLostWhen" type="text" required placeholder="예: 오늘 점심시간, 3교시 후"
+                class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">3. 어디서 잃어버렸나요? <span class="text-rose-500">*</span></label>
+              <input id="inlineLostWhere" type="text" required placeholder="예: 본관 3층 복도, 급식실 앞"
+                class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">4. 물품 특징 / 메모</label>
+            <textarea id="inlineLostMemo" rows="2" placeholder="색상, 스티커·이니셜 등 특징을 적어주세요."
+              class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+            <p id="inlineLostFilterNotice" class="hidden mt-1 text-[11px] font-semibold text-amber-700"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
+                <span>📷 사진 첨부 (선택)</span>
+                <input id="inlineLostPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleInlineLostPhotoFile(event)" />
+              </label>
+              <span id="inlineLostPhotoStatus" class="text-xs text-slate-600">사진 없이도 등록 가능</span>
+              <button type="button" id="inlineLostPhotoClearBtn" onclick="clearInlineLostPhoto()" class="hidden text-xs font-bold text-rose-600 underline">사진 제거</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleInlineLostWritePanel(false)" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-bold">취소</button>
+              <button id="inlineLostSubmitBtn" type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+                게시글 등록하기
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
 
       <!-- 게시판 전용 분류·검색·상태 필터 -->
@@ -1534,6 +1609,157 @@
       }
     };
 
+    let inlineLostPhotoDataUrl = "";
+    let inlineLostPhotoFileName = "";
+
+    window.toggleInlineLostWritePanel = function(forceOpen) {
+      const panel = document.getElementById("inlineLostWritePanel");
+      if (!panel) return;
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !shouldOpen);
+      if (shouldOpen) {
+        document.getElementById("inlineLostItemName")?.focus();
+      }
+    };
+
+    window.openLostBoardWithWrite = function() {
+      switchMainView("lostBoard");
+      toggleInlineLostWritePanel(true);
+    };
+
+    window.handleInlineLostPhotoFile = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("inlineLostPhotoStatus");
+      statusEl.textContent = "사진 압축 중...";
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxWidth = 800;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          inlineLostPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          inlineLostPhotoFileName = "lost_" + Date.now() + ".jpg";
+          statusEl.textContent = "사진 첨부 완료";
+          document.getElementById("inlineLostPhotoClearBtn")?.classList.remove("hidden");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearInlineLostPhoto = function() {
+      inlineLostPhotoDataUrl = "";
+      inlineLostPhotoFileName = "";
+      const inp = document.getElementById("inlineLostPhotoInput");
+      if (inp) inp.value = "";
+      const st = document.getElementById("inlineLostPhotoStatus");
+      if (st) st.textContent = "사진 없이도 등록 가능";
+      document.getElementById("inlineLostPhotoClearBtn")?.classList.add("hidden");
+    };
+
+    window.handleInlineLostReportSubmit = async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("inlineLostSubmitBtn");
+      const rawReporter = (document.getElementById("inlineLostReporterStudent")?.value || "").trim();
+      const rawName = document.getElementById("inlineLostItemName").value.trim();
+      const rawWhen = document.getElementById("inlineLostWhen").value.trim();
+      const rawWhere = document.getElementById("inlineLostWhere").value.trim();
+      const rawMemo = document.getElementById("inlineLostMemo").value.trim();
+      const category = document.getElementById("inlineLostCategory").value;
+
+      const nameFilter = filterNeutralityAndRewardText(rawName);
+      const whenFilter = filterNeutralityAndRewardText(rawWhen);
+      const whereFilter = filterNeutralityAndRewardText(rawWhere);
+      const memoFilter = filterNeutralityAndRewardText(rawMemo);
+
+      const cleanName = nameFilter.cleanedText;
+      const cleanWhen = whenFilter.cleanedText;
+      const cleanWhere = whereFilter.cleanedText;
+      const cleanMemo = memoFilter.cleanedText;
+
+      const noticeEl = document.getElementById("inlineLostFilterNotice");
+      if (nameFilter.changed || whenFilter.changed || whereFilter.changed || memoFilter.changed) {
+        document.getElementById("inlineLostItemName").value = cleanName;
+        document.getElementById("inlineLostWhen").value = cleanWhen;
+        document.getElementById("inlineLostWhere").value = cleanWhere;
+        document.getElementById("inlineLostMemo").value = cleanMemo;
+        noticeEl.textContent = memoFilter.notice || nameFilter.notice || whenFilter.notice || whereFilter.notice || "중립성·보상 표현 필터가 적용되었습니다.";
+        noticeEl.classList.remove("hidden");
+      } else {
+        noticeEl.classList.add("hidden");
+      }
+
+      if (!cleanName || !cleanWhen || !cleanWhere) {
+        alert("무엇을 · 언제 · 어디서 잃어버렸는지 모두 입력해 주세요.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "등록 중...";
+
+      try {
+        let photoUrl = "";
+        const lostCreatedAtMs = Date.now();
+        if (inlineLostPhotoDataUrl && inlineLostPhotoFileName) {
+          photoUrl = await uploadToGoogleDrive({
+            dataUrl: inlineLostPhotoDataUrl,
+            fileName: inlineLostPhotoFileName
+          }, {
+            itemNumber: null,
+            createdAtMs: lostCreatedAtMs,
+            itemName: cleanName,
+            ext: "jpg"
+          });
+        }
+
+        const combinedMemo = [
+          `분실시기: ${cleanWhen}`,
+          photoUrl ? "사진유형: 물품 사진" : "",
+          cleanMemo
+        ].filter(Boolean).join(" / ");
+
+        const cleanReporter = filterNeutralityAndRewardText(rawReporter).cleanedText;
+        await addDoc(itemsCol, {
+          itemNumber: null,
+          postType: "lostReport",
+          lostReportApproved: false,
+          reporterStudent: cleanReporter,
+          lostWhen: cleanWhen,
+          lostPhotoType: "물품 사진",
+          category,
+          itemName: cleanName,
+          location: cleanWhere,
+          hasName: "없음",
+          memo: combinedMemo,
+          photoUrl,
+          status: "대기중",
+          createdAtMs: lostCreatedAtMs,
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById("inlineLostReportForm").reset();
+        clearInlineLostPhoto();
+        toggleInlineLostWritePanel(false);
+        alert("분실물 찾기 게시글이 접수되었습니다! 관리자 승인 후 게시판에 게시됩니다.");
+      } catch (err) {
+        alert("분실물 신고 접수 실패: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "게시글 등록하기";
+      }
+    };
+
     window.handleLostReportSubmit = async function(e) {
       e.preventDefault();
       const btn = document.getElementById("lostReportSubmitBtn");
@@ -2227,12 +2453,13 @@
           : "px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 flex items-center gap-1.5 transition";
       }
       repBtn.className = viewName === "report"
-        ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-sm transition"
-        : "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition";
+        ? "px-3.5 py-1.5 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-sm flex flex-col items-center justify-center leading-tight transition"
+        : "px-3.5 py-1.5 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 flex flex-col items-center justify-center leading-tight transition";
       if (lostRepBtn) {
-        lostRepBtn.className = viewName === "lostReport"
-          ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-orange-600 text-white shadow-sm transition"
-          : "px-3.5 py-2 rounded-xl text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition";
+        const isLostActive = viewName === "lostBoard" || viewName === "lostReport";
+        lostRepBtn.className = isLostActive
+          ? "px-3.5 py-1.5 rounded-xl text-sm font-bold bg-orange-600 text-white shadow-sm flex flex-col items-center justify-center leading-tight transition"
+          : "px-3.5 py-1.5 rounded-xl text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 flex flex-col items-center justify-center leading-tight transition";
       }
 
       window.scrollTo({ top: 0, behavior: "smooth" });
