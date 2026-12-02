@@ -619,6 +619,118 @@
     </section>
   </main>
 
+  <!-- 관리자 습득물 상세/수정 모달 -->
+  <div id="adminEditModal" onclick="closeAdminEditModal()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+    <form id="adminEditForm" onclick="event.stopPropagation()" onsubmit="saveAdminItemEdit(event)"
+      class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">✏️ 습득물 상세 정보 확인 및 수정</h3>
+          <p id="editModalSubtitle" class="text-xs text-slate-500 mt-0.5">항목 정보를 수정하고 저장하면 즉시 반영됩니다.</p>
+        </div>
+        <button type="button" onclick="closeAdminEditModal()" class="px-2.5 py-1 rounded-lg text-slate-500 hover:bg-slate-200 font-bold text-sm">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[78vh] overflow-y-auto text-xs sm:text-sm">
+        <input type="hidden" id="editDocId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">접수(관리)번호</label>
+            <input id="editItemNumber" type="number" min="1" placeholder="미채번"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">분류</label>
+            <select id="editCategory" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="교복·체육복">교복·체육복</option>
+              <option value="사복·외투">사복·외투</option>
+              <option value="전자기기·귀중품">전자기기·귀중품</option>
+              <option value="학용품·잡화">학용품·잡화</option>
+              <option value="현금">현금</option>
+              <option value="음식물">음식물</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">처리 상태</label>
+            <select id="editStatus" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="대기중">대기중</option>
+              <option value="보관중">보관중</option>
+              <option value="반환완료">반환완료</option>
+              <option value="폐기완료">폐기완료</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">물품명 *</label>
+            <input id="editItemName" type="text" required
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">습득 장소 *</label>
+            <input id="editLocation" type="text" required
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">이름표 여부</label>
+            <select id="editHasName" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white">
+              <option value="없음">없음</option>
+              <option value="있음">있음</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">접수일 / 습득일</label>
+            <input id="editCreatedDate" type="date"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">반환일 (반환완료 시)</label>
+            <input id="editReturnedDate" type="date"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">특징 / 습득자 / 보관·처리 메모</label>
+          <textarea id="editMemo" rows="3" placeholder="색상, 브랜드, 습득자, 이름 기재 여부, 처리 메모 등 상세 정보"
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">사진 링크 또는 새 사진 업로드</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="editPhotoUrl" type="text" placeholder="Google Drive 링크 또는 이미지 URL"
+              class="flex-1 px-3 py-2 border border-slate-300 rounded-xl font-mono text-xs" />
+            <label class="cursor-pointer inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0">
+              <span>📷 새 사진 선택</span>
+              <input id="editPhotoFileInput" type="file" accept="image/*" class="hidden" onchange="handleEditPhotoSelected(event)" />
+            </label>
+          </div>
+          <div id="editPhotoStatus" class="text-xs text-slate-500"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <button type="button" id="editDeleteBtn" onclick="deleteFromEditModal()" class="px-3.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">
+          항목 삭제
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeAdminEditModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+            취소
+          </button>
+          <button type="submit" id="editSaveBtn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm">
+            수정 내용 저장
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
   <!-- 사진 확대 모달 -->
   <div id="photoModal" onclick="closePhotoModal()" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl">
@@ -1854,43 +1966,56 @@
 
       document.getElementById("adminPendingList").innerHTML = pending.length === 0
         ? `<p class="text-xs text-slate-400 py-3">대기 중인 신고가 없습니다.</p>`
-        : pending.map(item => `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50/50">
-              <div class="flex items-center gap-3">
-                ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
-                <div>
-                  <div class="text-xs font-extrabold text-slate-900">[${escapeHtml(item.category)}] ${escapeHtml(item.itemName)}</div>
-                  <div class="text-[11px] text-slate-600">장소: ${escapeHtml(item.location)} · 이름표: ${escapeHtml(item.hasName || "없음")}</div>
+        : pending.map(item => {
+            const dt = item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-";
+            return `
+            <div onclick="openAdminEditModal('${item.id}')" class="cursor-pointer hover:border-amber-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-200 bg-amber-50/50">
+              <div class="flex items-start gap-3 min-w-0">
+                ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 shrink-0">무사진</div>`}
+                <div class="min-w-0 space-y-0.5">
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    <span class="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[11px] mr-1">${escapeHtml(item.status || "대기중")}</span>
+                    [${escapeHtml(item.category || "미분류")}] ${escapeHtml(item.itemName || "")}
+                  </div>
+                  <div class="text-xs text-slate-700">습득장소: <strong>${escapeHtml(item.location || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(dt)}</div>
+                  ${item.memo ? `<div class="text-xs text-slate-600 break-all">특징/메모: ${escapeHtml(item.memo)}</div>` : `<div class="text-[11px] text-slate-400">특징/메모: 없음</div>`}
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">수정</button>
                 <button type="button" onclick="approvePendingItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">승인(#채번)</button>
                 <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">삭제</button>
               </div>
             </div>
-          `).join("");
+          `;
+          }).join("");
 
       document.getElementById("adminStoredList").innerHTML = stored.length === 0
         ? `<p class="text-xs text-slate-400 py-3">조건에 맞는 보관 중인 물품이 없습니다.</p>`
         : stored.map(item => {
-            const dt = item.createdAtMs ? new Date(item.createdAtMs) : null;
-            const dateLabel = dt
-              ? `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`
-              : "";
+            const createdLabel = item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-";
+            const returnedLabel = item.returnedAtMs ? formatKoreanDateTime(item.returnedAtMs) : "-";
             const isChecked = selectedStoredIds.has(item.id);
             return `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border ${isChecked ? "border-rose-300 bg-rose-50/40" : "border-slate-200 bg-slate-50/60"}">
-              <div class="flex items-center gap-3">
+            <div onclick="openAdminEditModal('${item.id}')" class="cursor-pointer hover:border-blue-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border ${isChecked ? "border-rose-300 bg-rose-50/40" : "border-slate-200 bg-slate-50/60"}">
+              <div class="flex items-start gap-3 min-w-0">
                 <input type="checkbox" data-id="${escapeHtml(item.id)}" ${isChecked ? "checked" : ""}
+                  onclick="event.stopPropagation()"
                   onchange="toggleStoredItemSelection('${escapeHtml(item.id)}', this.checked)"
-                  class="admin-stored-checkbox w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0 cursor-pointer" />
-                ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
-                <div>
-                  <div class="text-xs font-extrabold text-slate-900">#${item.itemNumber ?? "-"} · ${escapeHtml(item.itemName)}</div>
-                  <div class="text-[11px] text-slate-600">${escapeHtml(item.category)} · ${escapeHtml(item.location)}${dateLabel ? ` · 접수 ${dateLabel}` : ""}</div>
+                  class="admin-stored-checkbox mt-1 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0 cursor-pointer" />
+                ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 shrink-0">무사진</div>`}
+                <div class="min-w-0 space-y-0.5">
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    <span class="font-mono text-blue-700">#${item.itemNumber ?? "-"}</span> · ${escapeHtml(item.itemName || "")}
+                    <span class="ml-1.5 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">${escapeHtml(item.category || "")}</span>
+                    <span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">${escapeHtml(item.status || "보관중")}</span>
+                  </div>
+                  <div class="text-xs text-slate-700">습득장소: <strong>${escapeHtml(item.location || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(createdLabel)}</div>
+                  <div class="text-xs text-slate-600 break-all">특징/메모: ${escapeHtml(item.memo || "없음")}${item.returnedAtMs ? ` · 반환일시: ${escapeHtml(returnedLabel)}` : ""}</div>
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold">수정</button>
                 <button type="button" onclick="markReturnedItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">반환 완료</button>
                 <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">삭제</button>
               </div>
@@ -1901,16 +2026,28 @@
 
       document.getElementById("adminClosedList").innerHTML = closed.length === 0
         ? `<p class="text-xs text-slate-400 py-2">반환·폐기 완료 내역이 없습니다.</p>`
-        : closed.slice(0, 20).map(item => `
-            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-100 bg-slate-50 text-xs">
-              <div class="truncate">
-                <span class="font-bold text-slate-700">#${item.itemNumber ?? "-"}</span>
-                <span class="ml-1.5 font-semibold text-slate-800">${escapeHtml(item.itemName)}</span>
-                <span class="ml-1.5 text-[11px] text-slate-500">(${escapeHtml(item.status)})</span>
+        : closed.slice(0, 30).map(item => {
+            const createdLabel = item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-";
+            const returnedLabel = item.returnedAtMs ? formatKoreanDateTime(item.returnedAtMs) : "-";
+            return `
+            <div onclick="openAdminEditModal('${item.id}')" class="cursor-pointer hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+              <div class="space-y-0.5 min-w-0">
+                <div>
+                  <span class="font-mono font-bold text-slate-700">#${item.itemNumber ?? "-"}</span>
+                  <span class="ml-1.5 font-extrabold text-slate-900">${escapeHtml(item.itemName || "")}</span>
+                  <span class="ml-1.5 px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">${escapeHtml(item.status || "")}</span>
+                  <span class="ml-1 text-[11px] text-slate-500">[${escapeHtml(item.category || "")}]</span>
+                </div>
+                <div class="text-[11px] text-slate-600">장소: ${escapeHtml(item.location || "-")} · 이름표: ${escapeHtml(item.hasName || "없음")} · 접수: ${escapeHtml(createdLabel)}${item.returnedAtMs ? ` · 처리: ${escapeHtml(returnedLabel)}` : ""}</div>
+                ${item.memo ? `<div class="text-[11px] text-slate-500 break-all">특징/메모: ${escapeHtml(item.memo)}</div>` : ""}
               </div>
-              <button type="button" onclick="deleteItemDoc('${item.id}')" class="text-[11px] text-slate-400 hover:text-rose-600 shrink-0">기록삭제</button>
+              <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-700">수정</button>
+                <button type="button" onclick="deleteItemDoc('${item.id}')" class="text-[11px] text-slate-400 hover:text-rose-600 px-1.5">기록삭제</button>
+              </div>
             </div>
-          `).join("");
+          `;
+          }).join("");
     }
 
     document.querySelectorAll("#publicCategoryTabs button").forEach(btn => {
@@ -2103,6 +2240,173 @@
         syncScaleButtons("16.5px");
       }
     })();
+
+
+    let editModalPhotoObj = null;
+
+    function toDateInputValue(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      if (Number.isNaN(d.getTime())) return "";
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    window.openAdminEditModal = function(docId) {
+      const item = allItems.find(i => i.id === docId);
+      if (!item) return;
+      editModalPhotoObj = null;
+      document.getElementById("editPhotoFileInput").value = "";
+      document.getElementById("editPhotoStatus").textContent = item.photoUrl ? "현재 사진이 연결되어 있습니다." : "등록된 사진 없음";
+
+      document.getElementById("editDocId").value = item.id;
+      document.getElementById("editModalSubtitle").textContent =
+        `#${item.itemNumber ?? "미채번"} · ${item.itemName || ""} (접수: ${item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-"})`;
+      document.getElementById("editItemNumber").value = item.itemNumber ?? "";
+      document.getElementById("editCategory").value = item.category || "학용품·잡화";
+      document.getElementById("editStatus").value = item.status || "보관중";
+      document.getElementById("editItemName").value = item.itemName || "";
+      document.getElementById("editLocation").value = item.location || "";
+      document.getElementById("editHasName").value = item.hasName || "없음";
+      document.getElementById("editCreatedDate").value = toDateInputValue(item.createdAtMs);
+      document.getElementById("editReturnedDate").value = toDateInputValue(item.returnedAtMs);
+      document.getElementById("editMemo").value = item.memo || "";
+      document.getElementById("editPhotoUrl").value = item.photoUrl || "";
+
+      document.getElementById("adminEditModal").classList.remove("hidden");
+    };
+
+    window.closeAdminEditModal = function() {
+      editModalPhotoObj = null;
+      document.getElementById("adminEditModal").classList.add("hidden");
+    };
+
+    window.handleEditPhotoSelected = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("editPhotoStatus");
+      statusEl.textContent = "새 사진 압축 중...";
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxWidth = 800;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          editModalPhotoObj = { dataUrl: compressedDataUrl, fileName: "hdl_edit_" + Date.now() + ".jpg" };
+          const kb = Math.round((compressedDataUrl.length * 3) / 4 / 1024);
+          statusEl.textContent = `새 사진 준비 완료 (약 ${kb}KB) · 저장 시 업로드됩니다.`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.saveAdminItemEdit = async function(e) {
+      e.preventDefault();
+      const docId = document.getElementById("editDocId").value;
+      const existing = allItems.find(i => i.id === docId);
+      if (!docId || !existing) return;
+
+      const saveBtn = document.getElementById("editSaveBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "저장 중...";
+
+      try {
+        const numRaw = document.getElementById("editItemNumber").value.trim();
+        const parsedNum = numRaw ? parseInt(numRaw, 10) : null;
+        const itemNumber = (parsedNum && Number.isInteger(parsedNum) && parsedNum > 0) ? parsedNum : null;
+
+        const category = document.getElementById("editCategory").value;
+        const status = document.getElementById("editStatus").value;
+        const itemName = document.getElementById("editItemName").value.trim();
+        const location = document.getElementById("editLocation").value.trim();
+        const hasName = document.getElementById("editHasName").value;
+        const memo = document.getElementById("editMemo").value.trim();
+
+        const createdDateStr = document.getElementById("editCreatedDate").value;
+        const createdAtMs = createdDateStr
+          ? new Date(createdDateStr + "T12:00:00").getTime()
+          : (existing.createdAtMs || Date.now());
+
+        const returnedDateStr = document.getElementById("editReturnedDate").value;
+        let returnedAtMs = existing.returnedAtMs || null;
+        if (returnedDateStr) {
+          returnedAtMs = new Date(returnedDateStr + "T12:00:00").getTime();
+        } else if (status === "반환완료" && !returnedAtMs) {
+          returnedAtMs = Date.now();
+        } else if (status === "보관중" || status === "대기중") {
+          returnedAtMs = null;
+        }
+
+        let photoUrl = document.getElementById("editPhotoUrl").value.trim();
+        if (editModalPhotoObj && editModalPhotoObj.dataUrl) {
+          photoUrl = await uploadToGoogleDrive(editModalPhotoObj);
+        } else if (photoUrl) {
+          photoUrl = photoUrl.startsWith("data:image/") ? photoUrl : toThumbnailUrl(photoUrl);
+        }
+
+        await updateDoc(doc(db, "lostItems", docId), {
+          itemNumber,
+          category,
+          status,
+          itemName,
+          location,
+          hasName,
+          memo,
+          photoUrl,
+          createdAtMs,
+          returnedAtMs,
+          approvedAtMs: status === "보관중" ? (existing.approvedAtMs || Date.now()) : (existing.approvedAtMs || null)
+        });
+
+        if (itemNumber && itemNumber > 0) {
+          const snap = await runTransaction(db, async (tx) => {
+            const cSnap = await tx.get(counterDocRef);
+            const prev = cSnap.exists() && typeof cSnap.data().lastNumber === "number" ? cSnap.data().lastNumber : 0;
+            if (itemNumber > prev) {
+              tx.set(counterDocRef, { lastNumber: itemNumber }, { merge: true });
+            }
+            return true;
+          }).catch(() => null);
+          void snap;
+        }
+
+        closeAdminEditModal();
+        alert("습득물 정보가 수정되었습니다.");
+      } catch (err) {
+        alert("수정 저장 실패: " + err.message);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "수정 내용 저장";
+      }
+    };
+
+    window.deleteFromEditModal = async function() {
+      const docId = document.getElementById("editDocId").value;
+      if (!docId) return;
+      if (!confirm("이 습득물 기록을 완전히 삭제하시겠습니까?")) return;
+      try {
+        await deleteDoc(doc(db, "lostItems", docId));
+        closeAdminEditModal();
+      } catch (err) {
+        alert("삭제 실패: " + err.message);
+      }
+    };
 
     function escapeHtml(str) {
       return String(str || "")
