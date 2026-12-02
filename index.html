@@ -573,6 +573,16 @@
           <button type="button" data-cat="현금" class="chip-btn shrink-0 px-3 py-1.5 rounded-full text-xs border border-slate-200 bg-slate-50 text-slate-700">💵 현금 (<span data-count-cat="현금">0</span>)</button>
         </div>
 
+        <!-- 처리 상태별 필터 탭 (보관중 / 반환 / 폐기 / 나눔) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="adminStatusFilterTabs">
+          <span class="text-[11px] font-bold text-slate-500 shrink-0 mr-1">상태 필터:</span>
+          <button type="button" data-status-filter="보관중" class="chip-btn active shrink-0 px-3 py-1 rounded-full text-xs border border-slate-200 bg-slate-50 text-slate-700">📦 보관중 (<span data-count-status="보관중">0</span>)</button>
+          <button type="button" data-status-filter="반환" class="chip-btn shrink-0 px-3 py-1 rounded-full text-xs border border-slate-200 bg-slate-50 text-slate-700">🤝 반환 (<span data-count-status="반환">0</span>)</button>
+          <button type="button" data-status-filter="폐기" class="chip-btn shrink-0 px-3 py-1 rounded-full text-xs border border-slate-200 bg-slate-50 text-slate-700">🗑️ 폐기 (<span data-count-status="폐기">0</span>)</button>
+          <button type="button" data-status-filter="나눔" class="chip-btn shrink-0 px-3 py-1 rounded-full text-xs border border-slate-200 bg-slate-50 text-slate-700">🎁 나눔 (<span data-count-status="나눔">0</span>)</button>
+          <button type="button" data-status-filter="전체상태" class="chip-btn shrink-0 px-3 py-1 rounded-full text-xs border border-slate-200 bg-slate-50 text-slate-700">전체 상태 (<span data-count-status="전체상태">0</span>)</button>
+        </div>
+
         <!-- 키워드 검색 및 정렬 -->
         <div class="flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
@@ -658,6 +668,7 @@
               <option value="보관중">보관중</option>
               <option value="반환완료">반환완료</option>
               <option value="폐기완료">폐기완료</option>
+              <option value="나눔완료">나눔완료</option>
             </select>
           </div>
         </div>
@@ -689,9 +700,22 @@
               class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">반환일 (반환완료 시)</label>
+            <label class="block text-xs font-bold text-slate-700 mb-1">수령일(반환일)</label>
             <input id="editReturnedDate" type="date"
               class="w-full px-3 py-2 border border-slate-300 rounded-xl font-mono" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">습득자</label>
+            <input id="editFinder" type="text" placeholder="예: 1학년 2반 홍길동"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">수령자</label>
+            <input id="editRecipient" type="text" placeholder="예: 2학년 4반 김철수 (본인 수령)"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>
 
@@ -775,6 +799,23 @@
     let configuredAdminPinHash = "";
     let selectedPublicCategory = "전체";
     let selectedAdminStoredCategory = "전체";
+    let selectedAdminStatusFilter = "보관중";
+
+    function classifyAdminItemStatus(item) {
+      const st = String(item?.status || "");
+      const memoTxt = String(item?.memo || "");
+      const recipientTxt = String(item?.recipient || "");
+      if (st.includes("나눔") || memoTxt.includes("나눔") || recipientTxt.includes("나눔")) {
+        return "나눔";
+      }
+      if (st.includes("폐기") || memoTxt.includes("폐기")) {
+        return "폐기";
+      }
+      if (st.includes("반환") || memoTxt.includes("반환")) {
+        return "반환";
+      }
+      return "보관중";
+    }
     let selectedReportCategory = "교복·체육복";
     let quickSelection = { item: "", brand: "", size: "" };
     let photoState = {
@@ -1036,7 +1077,9 @@
         let status = "보관중";
         if (returnedFlag.includes("폐기") || returnDateText.includes("폐기") || c11.includes("폐기")) {
           status = "폐기완료";
-        } else if (returnedFlag === "o" || returnedFlag.includes("나눔") || returnDateText !== "") {
+        } else if (returnedFlag.includes("나눔") || returnDateText.includes("나눔") || c11.includes("나눔")) {
+          status = "나눔완료";
+        } else if (returnedFlag === "o" || returnDateText !== "") {
           status = "반환완료";
         }
 
@@ -1856,6 +1899,10 @@
       document.querySelectorAll("#adminStoredCategoryTabs button").forEach(b => {
         b.classList.toggle("active", b.dataset.cat === "전체");
       });
+      selectedAdminStatusFilter = "보관중";
+      document.querySelectorAll("#adminStatusFilterTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.statusFilter === "보관중");
+      });
       renderAdminLists();
     };
 
@@ -1914,9 +1961,22 @@
       const startMs = startVal ? new Date(startVal + "T00:00:00").getTime() : null;
       const endMs = endVal ? new Date(endVal + "T23:59:59.999").getTime() : null;
 
-      const allStored = allItems.filter(i => i.status === "보관중");
+      const nonPendingItems = allItems.filter(i => i.status !== "대기중");
+      const statusCounts = { "보관중": 0, "반환": 0, "폐기": 0, "나눔": 0, "전체상태": nonPendingItems.length };
+      for (const it of nonPendingItems) {
+        const bucket = classifyAdminItemStatus(it);
+        statusCounts[bucket] = (statusCounts[bucket] || 0) + 1;
+      }
+      document.querySelectorAll("#adminStatusFilterTabs [data-count-status]").forEach(el => {
+        const key = el.dataset.countStatus;
+        el.textContent = String(statusCounts[key] || 0);
+      });
 
-      // 분류별 카운트 뱃지 갱신
+      const allStored = selectedAdminStatusFilter === "전체상태"
+        ? nonPendingItems
+        : nonPendingItems.filter(i => classifyAdminItemStatus(i) === selectedAdminStatusFilter);
+
+      // 분류별 카운트 뱃지 갱신 (현재 선택된 상태 필터 기준)
       const catCounts = { "전체": allStored.length };
       for (const it of allStored) {
         const c = it.category || "학용품·잡화";
@@ -1933,7 +1993,7 @@
         if (startMs !== null && ms < startMs) return false;
         if (endMs !== null && ms > endMs) return false;
         if (searchVal) {
-          const hay = `${item.itemNumber || ""} ${item.itemName || ""} ${item.location || ""} ${item.memo || ""} ${item.category || ""}`
+          const hay = `${item.itemNumber || ""} ${item.itemName || ""} ${item.location || ""} ${item.finder || ""} ${item.recipient || ""} ${item.memo || ""} ${item.category || ""} ${item.status || ""}`
             .replace(/\s+/g, "")
             .toLowerCase();
           if (!hay.includes(searchVal)) return false;
@@ -1957,7 +2017,7 @@
       });
       const closed = allItems.filter(i => i.status === "반환완료" || i.status === "폐기완료");
 
-      const isFiltered = selectedAdminStoredCategory !== "전체" || startMs !== null || endMs !== null || Boolean(searchVal);
+      const isFiltered = selectedAdminStatusFilter !== "보관중" || selectedAdminStoredCategory !== "전체" || startMs !== null || endMs !== null || Boolean(searchVal);
       document.getElementById("adminPendingCount").textContent = pending.length;
       document.getElementById("adminStoredCount").textContent = isFiltered
         ? `${stored.length}/${allStored.length}`
@@ -1977,7 +2037,7 @@
                     <span class="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[11px] mr-1">${escapeHtml(item.status || "대기중")}</span>
                     [${escapeHtml(item.category || "미분류")}] ${escapeHtml(item.itemName || "")}
                   </div>
-                  <div class="text-xs text-slate-700">습득장소: <strong>${escapeHtml(item.location || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(dt)}</div>
+                  <div class="text-xs text-slate-700">습득장소: <strong>${escapeHtml(item.location || "-")}</strong> · 습득자: <strong>${escapeHtml(item.finder || extractFieldFromMemo(item.memo, "습득") || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(dt)}</div>
                   ${item.memo ? `<div class="text-xs text-slate-600 break-all">특징/메모: ${escapeHtml(item.memo)}</div>` : `<div class="text-[11px] text-slate-400">특징/메모: 없음</div>`}
                 </div>
               </div>
@@ -2010,8 +2070,8 @@
                     <span class="ml-1.5 px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">${escapeHtml(item.category || "")}</span>
                     <span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">${escapeHtml(item.status || "보관중")}</span>
                   </div>
-                  <div class="text-xs text-slate-700">습득장소: <strong>${escapeHtml(item.location || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(createdLabel)}</div>
-                  <div class="text-xs text-slate-600 break-all">특징/메모: ${escapeHtml(item.memo || "없음")}${item.returnedAtMs ? ` · 반환일시: ${escapeHtml(returnedLabel)}` : ""}</div>
+                  <div class="text-xs text-slate-700">습득장소: <strong>${escapeHtml(item.location || "-")}</strong> · 습득자: <strong>${escapeHtml(item.finder || extractFieldFromMemo(item.memo, "습득") || "-")}</strong> · 수령자: <strong>${escapeHtml(item.recipient || extractFieldFromMemo(item.memo, "수령") || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong></div>
+                  <div class="text-xs text-slate-600 break-all">접수: ${escapeHtml(createdLabel)} · 수령일: <strong>${escapeHtml((item.returnedAtMs || item.receivedDateMs) ? returnedLabel : "-")}</strong> · 특징/메모: ${escapeHtml(item.memo || "없음")}</div>
                 </div>
               </div>
               <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
@@ -2038,8 +2098,8 @@
                   <span class="ml-1.5 px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold">${escapeHtml(item.status || "")}</span>
                   <span class="ml-1 text-[11px] text-slate-500">[${escapeHtml(item.category || "")}]</span>
                 </div>
-                <div class="text-[11px] text-slate-600">장소: ${escapeHtml(item.location || "-")} · 이름표: ${escapeHtml(item.hasName || "없음")} · 접수: ${escapeHtml(createdLabel)}${item.returnedAtMs ? ` · 처리: ${escapeHtml(returnedLabel)}` : ""}</div>
-                ${item.memo ? `<div class="text-[11px] text-slate-500 break-all">특징/메모: ${escapeHtml(item.memo)}</div>` : ""}
+                <div class="text-[11px] text-slate-600">장소: ${escapeHtml(item.location || "-")} · 습득자: <strong>${escapeHtml(item.finder || extractFieldFromMemo(item.memo, "습득") || "-")}</strong> · 수령자: <strong>${escapeHtml(item.recipient || extractFieldFromMemo(item.memo, "수령") || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong></div>
+                <div class="text-[11px] text-slate-500 break-all">접수: ${escapeHtml(createdLabel)} · 수령일: <strong>${escapeHtml((item.returnedAtMs || item.receivedDateMs) ? returnedLabel : "-")}</strong>${item.memo ? ` · 특징/메모: ${escapeHtml(item.memo)}` : ""}</div>
               </div>
               <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
                 <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-700">수정</button>
@@ -2121,6 +2181,15 @@
       });
     });
 
+    document.querySelectorAll("#adminStatusFilterTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#adminStatusFilterTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedAdminStatusFilter = btn.dataset.statusFilter;
+        renderAdminLists();
+      });
+    });
+
     document.querySelectorAll("#adminClothingQuickPanel [data-group]").forEach(btn => {
       btn.addEventListener("click", () => {
         const group = btn.dataset.group;
@@ -2147,12 +2216,14 @@
 
     const publicSearchEl = document.getElementById("publicSearchInput");
     publicSearchEl.value = "";
+    publicSearchEl.setAttribute("autocomplete", "off");
     publicSearchEl.addEventListener("input", renderPublicFeed);
     window.addEventListener("pageshow", () => {
-      if (publicSearchEl.value) {
-        publicSearchEl.value = "";
-        renderPublicFeed();
-      }
+      publicSearchEl.value = "";
+      renderPublicFeed();
+    });
+    window.addEventListener("DOMContentLoaded", () => {
+      publicSearchEl.value = "";
     });
     document.getElementById("publicSortSelect").addEventListener("change", renderPublicFeed);
 
@@ -2254,6 +2325,14 @@
       return `${yyyy}-${mm}-${dd}`;
     }
 
+    function extractFieldFromMemo(memoText, labelPrefix) {
+      const txt = String(memoText || "");
+      if (!txt) return "";
+      const re = new RegExp(labelPrefix + "\\s*[:：]\s*([^/]+)");
+      const m = txt.match(re);
+      return m ? m[1].trim() : "";
+    }
+
     window.openAdminEditModal = function(docId) {
       const item = allItems.find(i => i.id === docId);
       if (!item) return;
@@ -2270,8 +2349,12 @@
       document.getElementById("editItemName").value = item.itemName || "";
       document.getElementById("editLocation").value = item.location || "";
       document.getElementById("editHasName").value = item.hasName || "없음";
+      const extractedFinder = item.finder || extractFieldFromMemo(item.memo, "습득");
+      const extractedRecipient = item.recipient || extractFieldFromMemo(item.memo, "수령");
       document.getElementById("editCreatedDate").value = toDateInputValue(item.createdAtMs);
-      document.getElementById("editReturnedDate").value = toDateInputValue(item.returnedAtMs);
+      document.getElementById("editReturnedDate").value = toDateInputValue(item.returnedAtMs || item.receivedDateMs);
+      document.getElementById("editFinder").value = extractedFinder;
+      document.getElementById("editRecipient").value = extractedRecipient;
       document.getElementById("editMemo").value = item.memo || "";
       document.getElementById("editPhotoUrl").value = item.photoUrl || "";
 
@@ -2336,6 +2419,8 @@
         const itemName = document.getElementById("editItemName").value.trim();
         const location = document.getElementById("editLocation").value.trim();
         const hasName = document.getElementById("editHasName").value;
+        const finder = document.getElementById("editFinder").value.trim();
+        const recipient = document.getElementById("editRecipient").value.trim();
         const memo = document.getElementById("editMemo").value.trim();
 
         const createdDateStr = document.getElementById("editCreatedDate").value;
@@ -2367,6 +2452,9 @@
           itemName,
           location,
           hasName,
+          finder,
+          recipient,
+          receivedDateMs: returnedAtMs,
           memo,
           photoUrl,
           createdAtMs,
