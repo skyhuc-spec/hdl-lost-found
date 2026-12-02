@@ -914,6 +914,15 @@
         <div id="adminPendingList" class="space-y-2.5"></div>
       </div>
 
+      <!-- 게시 중인 분실물 찾기 게시판 게시글 관리 -->
+      <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-extrabold text-amber-900">📋 분실물 찾기 게시판 게시 중 게시글 (<span id="adminApprovedLostCount">0</span>)</h3>
+          <span class="text-[11px] text-slate-500">게시 중인 분실 신고 글을 수정하거나 삭제할 수 있습니다.</span>
+        </div>
+        <div id="adminApprovedLostList" class="space-y-2.5"></div>
+      </div>
+
       <!-- 보관 중 관리 목록 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3.5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -2502,7 +2511,7 @@
           configuredAdminPinHash = pinHash;
           isAdminLoggedIn = true;
           sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
-          document.getElementById("adminLockIcon").textContent = "🔓";
+          document.getElementById("adminLockIcon").textContent = "🔓"; renderApprovedLostBoard();
           alert("관리자 비밀번호가 설정되었습니다.");
           switchMainView("admin");
           renderAdminLists();
@@ -2518,7 +2527,7 @@
       if (inputHash === configuredAdminPinHash) {
         isAdminLoggedIn = true;
         sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
-        document.getElementById("adminLockIcon").textContent = "🔓";
+        document.getElementById("adminLockIcon").textContent = "🔓"; renderApprovedLostBoard();
         switchMainView("admin");
         renderAdminLists();
       } else {
@@ -2573,7 +2582,7 @@
     window.logoutAdmin = function() {
       isAdminLoggedIn = false;
       sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      document.getElementById("adminLockIcon").textContent = "🔐";
+      document.getElementById("adminLockIcon").textContent = "🔐"; renderApprovedLostBoard();
       switchMainView("public");
     };
 
@@ -3253,10 +3262,18 @@
                     ? `<div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✅ '찾았어요' 제보 ${item.foundTipCount}건 접수됨${item.lastFoundTipText ? ` (${escapeHtml(item.lastFoundTipText)})` : ""}</div>`
                     : ""
                   }
-                  <button type="button" onclick="openFoundNoticeModal('${escapeHtml(safeName)}', '${escapeHtml(safeLoc)}', '${escapeHtml(safeWhen)}', '${escapeHtml(item.id)}')"
-                    class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
-                    찾았어요 (학생안전부 전달)
-                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openFoundNoticeModal('${escapeHtml(safeName)}', '${escapeHtml(safeLoc)}', '${escapeHtml(safeWhen)}', '${escapeHtml(item.id)}')"
+                      class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
+                      찾았어요 (학생안전부 전달)
+                    </button>
+                    ${isAdminLoggedIn ? `
+                      <button type="button" onclick="deleteItemDoc('${escapeHtml(item.id)}')" title="관리자 권한으로 게시글 삭제"
+                        class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition shrink-0">
+                        🗑️ 삭제
+                      </button>
+                    ` : ""}
+                  </div>
                 </div>
               </article>
             `;
@@ -3470,6 +3487,39 @@
       const closed = allItems.filter(i => i.postType !== "lostReport" && (i.status === "반환완료" || i.status === "폐기완료" || i.status === "나눔완료"));
 
       const isFiltered = selectedAdminStatusFilter !== "보관중" || selectedAdminStoredCategory !== "전체" || startMs !== null || endMs !== null || Boolean(searchVal);
+      const approvedLostPosts = allItems.filter(i => i.postType === "lostReport" && i.lostReportApproved === true);
+      const adminApprovedLostCountEl = document.getElementById("adminApprovedLostCount");
+      if (adminApprovedLostCountEl) adminApprovedLostCountEl.textContent = approvedLostPosts.length;
+      const adminApprovedLostListEl = document.getElementById("adminApprovedLostList");
+      if (adminApprovedLostListEl) {
+        adminApprovedLostListEl.innerHTML = approvedLostPosts.length === 0
+          ? `<p class="text-xs text-slate-400 py-2">현재 게시판에 게시 중인 분실물 신고 글이 없습니다.</p>`
+          : approvedLostPosts.map(item => {
+              const dt = item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-";
+              const reporterInfo = item.reporterStudent || item.finderStudent || "-";
+              const rawWhen = item.lostWhen || extractFieldFromMemo(item.memo, "분실시기") || "-";
+              return `
+                <div onclick="openAdminEditModal('${item.id}')" class="cursor-pointer hover:border-amber-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-200 bg-amber-50/30">
+                  <div class="flex items-start gap-3 min-w-0">
+                    ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 shrink-0">무사진</div>`}
+                    <div class="min-w-0 space-y-0.5">
+                      <div class="text-xs sm:text-sm font-extrabold text-slate-900">
+                        <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[11px] mr-1">게시중</span>
+                        [${escapeHtml(item.category || "미분류")}] ${escapeHtml(item.itemName || "")}
+                      </div>
+                      <div class="text-xs text-slate-700">분실장소: <strong>${escapeHtml(item.location || "-")}</strong> · 분실시기: <strong>${escapeHtml(rawWhen)}</strong> · 신고자 학번·이름: <strong>${escapeHtml(reporterInfo)}</strong> · 등록: ${escapeHtml(dt)}</div>
+                      ${item.memo ? `<div class="text-xs text-slate-600 break-all">특징/메모: ${escapeHtml(item.memo)}</div>` : ""}
+                    </div>
+                  </div>
+                  <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">수정</button>
+                    <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">게시글 삭제</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+      }
+
       document.getElementById("adminPendingCount").textContent = pending.length;
       document.getElementById("adminStoredCount").textContent = isFiltered
         ? `${stored.length}/${allStored.length}`
