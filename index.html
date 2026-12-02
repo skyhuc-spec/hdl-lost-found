@@ -860,13 +860,15 @@
     });
 
     function extractFolderIdFromInput(raw) {
-      const trimmed = raw.trim();
+      const trimmed = String(raw || "").trim();
       if (!trimmed) return "";
       const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
-      if (match && match[1]) return match[1];
+      if (match && match[1]) return match[1].split(/[?&#/]/)[0];
+      const dMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (dMatch && dMatch[1]) return dMatch[1].split(/[?&#/]/)[0];
       const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
-      return trimmed;
+      if (idParamMatch && idParamMatch[1]) return idParamMatch[1].split(/[?&#/]/)[0];
+      return trimmed.split(/[?&#/]/)[0];
     }
 
     window.saveDriveFolderSetting = async function() {
@@ -1586,7 +1588,7 @@
           imageBase64: photoObj.dataUrl,
           mimeType: "image/jpeg",
           fileName: photoObj.fileName,
-          folderId: activeDriveFolderId
+          folderId: extractFolderIdFromInput(activeDriveFolderId)
         })
       });
 
