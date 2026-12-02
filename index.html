@@ -469,6 +469,57 @@
         </div>
       </div>
 
+      <!-- 저장 공간(연결 웹앱·DB) 자유 전환 카드 -->
+      <div class="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-indigo-950">🔄 저장 공간 자유 전환 (코드 수정 없이 연결 변경)</h3>
+            <p class="text-xs text-slate-600 mt-0.5">
+              현재 실행 중인 앱은 그대로 두고, <strong>사진 저장용 Apps Script 웹앱 URL</strong>과 <strong>데이터베이스(Firebase) 설정</strong>을 언제든 바꿀 수 있습니다.
+            </p>
+          </div>
+          <span id="activeScriptBadge" class="text-[11px] font-mono bg-indigo-50 text-indigo-800 px-2.5 py-0.5 rounded-full border border-indigo-200">
+            기본 내장 Apps Script 사용 중
+          </span>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700">사진 업로드·이름변경용 Google Apps Script 웹앱 URL</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="customAppsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec (비워 두면 기본 내장 URL 사용)"
+              class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
+            <button type="button" onclick="saveCustomAppsScriptUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shrink-0">
+              웹앱 URL 적용
+            </button>
+            <button type="button" onclick="resetCustomAppsScriptUrl()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold shrink-0">
+              기본값 복원
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500">
+            • 다른 선생님 계정이나 학교 공용 계정으로 새로 배포한 Apps Script 웹앱 URL(<code>.../exec</code>)을 넣으면 사진이 해당 계정의 Drive에 저장됩니다.
+          </p>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block text-xs font-bold text-slate-700">데이터 저장소(Firebase Config JSON 또는 설정 값)</label>
+            <span id="customFirebaseBadge" class="text-[11px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+              기본 프로젝트: lost-and-found-42c02
+            </span>
+          </div>
+          <textarea id="customFirebaseConfigInput" rows="3" placeholder='새 Firebase 프로젝트로 DB를 옮길 때만 입력하세요. 예: {"apiKey":"...","projectId":"...","appId":"..."} (비워 두면 기본 DB 사용)'
+            class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"></textarea>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button type="button" onclick="resetCustomFirebaseConfig()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              기본 DB 복원
+            </button>
+            <button type="button" onclick="saveCustomFirebaseConfig()" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+              DB 설정 저장 (새로고침 적용)
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Google Drive 저장 위치 설정 카드 -->
       <div class="bg-white border border-blue-200 rounded-2xl p-4 shadow-sm space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -961,15 +1012,165 @@
       onSnapshot, runTransaction, serverTimestamp, query, orderBy
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const APPS_SCRIPT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbzA6Qhuh9L4UQGIf6H8LcioDtvsFKTVImlWlH8TGPtN0vnhsEkiVZShqrqQoDw3GVYo0w/exec";
+    const DEFAULT_APPS_SCRIPT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbzA6Qhuh9L4UQGIf6H8LcioDtvsFKTVImlWlH8TGPtN0vnhsEkiVZShqrqQoDw3GVYo0w/exec";
+    const LOCAL_SCRIPT_OVERRIDE_KEY = "hdl_lost_found_custom_script_url_v1";
+    const LOCAL_FIREBASE_OVERRIDE_KEY = "hdl_lost_found_custom_firebase_v1";
 
-    const firebaseConfig = {
+    const defaultFirebaseConfig = {
       apiKey: "AIzaSyBNsVateKgPuHcgL_U83mPvz3ViIbtAfpw",
       authDomain: "lost-and-found-42c02.firebaseapp.com",
       projectId: "lost-and-found-42c02",
       storageBucket: "lost-and-found-42c02.firebasestorage.app",
       messagingSenderId: "310529875886",
       appId: "1:310529875886:web:8a9739a27e3bbb82b4723f"
+    };
+
+    function loadLocalFirebaseConfigOverride() {
+      try {
+        const raw = localStorage.getItem(LOCAL_FIREBASE_OVERRIDE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.apiKey && parsed.projectId && parsed.appId) {
+          return {
+            apiKey: String(parsed.apiKey).trim(),
+            authDomain: String(parsed.authDomain || `${parsed.projectId}.firebaseapp.com`).trim(),
+            projectId: String(parsed.projectId).trim(),
+            storageBucket: String(parsed.storageBucket || `${parsed.projectId}.firebasestorage.app`).trim(),
+            messagingSenderId: String(parsed.messagingSenderId || "").trim(),
+            appId: String(parsed.appId).trim()
+          };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    const firebaseConfig = loadLocalFirebaseConfigOverride() || defaultFirebaseConfig;
+
+    let customAppsScriptUrl = "";
+    try {
+      customAppsScriptUrl = String(localStorage.getItem(LOCAL_SCRIPT_OVERRIDE_KEY) || "").trim();
+    } catch (_) {}
+
+    function getActiveAppsScriptUrl() {
+      return (customAppsScriptUrl || DEFAULT_APPS_SCRIPT_UPLOAD_URL).trim();
+    }
+
+    function refreshStorageSwitcherBadges() {
+      const scriptBadge = document.getElementById("activeScriptBadge");
+      const scriptInput = document.getElementById("customAppsScriptUrlInput");
+      if (scriptInput && document.activeElement !== scriptInput) {
+        scriptInput.value = customAppsScriptUrl || "";
+      }
+      if (scriptBadge) {
+        if (customAppsScriptUrl) {
+          scriptBadge.textContent = `사용자 지정 웹앱 (${customAppsScriptUrl.slice(0, 34)}...)`;
+        } else {
+          scriptBadge.textContent = "기본 내장 Apps Script 사용 중";
+        }
+      }
+
+      const fbBadge = document.getElementById("customFirebaseBadge");
+      const fbInput = document.getElementById("customFirebaseConfigInput");
+      const customFb = loadLocalFirebaseConfigOverride();
+      if (fbInput && document.activeElement !== fbInput && customFb) {
+        fbInput.value = JSON.stringify(customFb);
+      }
+      if (fbBadge) {
+        fbBadge.textContent = customFb
+          ? `사용자 지정 DB: ${firebaseConfig.projectId}`
+          : `기본 프로젝트: ${defaultFirebaseConfig.projectId}`;
+      }
+    }
+
+    window.saveCustomAppsScriptUrl = async function() {
+      const inputEl = document.getElementById("customAppsScriptUrlInput");
+      const val = String(inputEl?.value || "").trim();
+      if (val && !/^https:\/\/script\.google\.com\/macros\/s\/[a-zA-Z0-9_-]+\/exec/i.test(val)) {
+        if (!confirm("입력한 주소가 일반적인 Google Apps Script 웹앱 주소(.../exec)와 다릅니다. 그대로 저장할까요?")) {
+          return;
+        }
+      }
+      customAppsScriptUrl = val;
+      try {
+        if (val) localStorage.setItem(LOCAL_SCRIPT_OVERRIDE_KEY, val);
+        else localStorage.removeItem(LOCAL_SCRIPT_OVERRIDE_KEY);
+      } catch (_) {}
+
+      try {
+        await setDoc(settingsDocRef, {
+          customAppsScriptUrl: val,
+          updatedAtMs: Date.now()
+        }, { merge: true });
+      } catch (_) {}
+
+      refreshStorageSwitcherBadges();
+      alert(val
+        ? "사진 업로드·이름변경용 Google Apps Script 웹앱 URL이 적용되었습니다."
+        : "기본 내장 Apps Script 웹앱 URL로 복원되었습니다.");
+    };
+
+    window.resetCustomAppsScriptUrl = async function() {
+      customAppsScriptUrl = "";
+      const inputEl = document.getElementById("customAppsScriptUrlInput");
+      if (inputEl) inputEl.value = "";
+      try { localStorage.removeItem(LOCAL_SCRIPT_OVERRIDE_KEY); } catch (_) {}
+      try {
+        await setDoc(settingsDocRef, { customAppsScriptUrl: "", updatedAtMs: Date.now() }, { merge: true });
+      } catch (_) {}
+      refreshStorageSwitcherBadges();
+      alert("기본 내장 Apps Script 웹앱 URL로 복원되었습니다.");
+    };
+
+    function parseFirebaseConfigInput(rawText) {
+      const cleaned = String(rawText || "").trim();
+      if (!cleaned) return null;
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const obj = JSON.parse(jsonMatch[0]);
+        if (obj.apiKey && obj.projectId && obj.appId) return obj;
+      }
+      const pick = (key) => {
+        const m = cleaned.match(new RegExp(key + "\s*[:=]\s*['\"]([^'\"]+)['\"]"));
+        return m ? m[1].trim() : "";
+      };
+      const apiKey = pick("apiKey");
+      const projectId = pick("projectId");
+      const appId = pick("appId");
+      if (apiKey && projectId && appId) {
+        return {
+          apiKey,
+          authDomain: pick("authDomain") || `${projectId}.firebaseapp.com`,
+          projectId,
+          storageBucket: pick("storageBucket") || `${projectId}.firebasestorage.app`,
+          messagingSenderId: pick("messagingSenderId"),
+          appId
+        };
+      }
+      throw new Error("apiKey, projectId, appId 값이 포함된 Firebase 설정 JSON 또는 객체를 입력해 주세요.");
+    }
+
+    window.saveCustomFirebaseConfig = function() {
+      const raw = String(document.getElementById("customFirebaseConfigInput")?.value || "").trim();
+      if (!raw) {
+        window.resetCustomFirebaseConfig();
+        return;
+      }
+      try {
+        const parsed = parseFirebaseConfigInput(raw);
+        localStorage.setItem(LOCAL_FIREBASE_OVERRIDE_KEY, JSON.stringify(parsed));
+        refreshStorageSwitcherBadges();
+        alert(`DB 저장소가 "${parsed.projectId}"(으)로 저장되었습니다. 페이지를 새로고침하면 새 DB에 연결됩니다.`);
+      } catch (err) {
+        alert("Firebase 설정 파싱 오류: " + err.message);
+      }
+    };
+
+    window.resetCustomFirebaseConfig = function() {
+      try { localStorage.removeItem(LOCAL_FIREBASE_OVERRIDE_KEY); } catch (_) {}
+      const fbInput = document.getElementById("customFirebaseConfigInput");
+      if (fbInput) fbInput.value = "";
+      refreshStorageSwitcherBadges();
+      alert("기본 Firebase 프로젝트로 복원되었습니다. 페이지를 새로고침하면 반영됩니다.");
     };
 
     const app = initializeApp(firebaseConfig);
@@ -1318,6 +1519,12 @@
       settingsLoaded = true;
       if (resolveSettingsLoaded) resolveSettingsLoaded();
 
+      if (!customAppsScriptUrl && data.customAppsScriptUrl) {
+        customAppsScriptUrl = String(data.customAppsScriptUrl).trim();
+        try { localStorage.setItem(LOCAL_SCRIPT_OVERRIDE_KEY, customAppsScriptUrl); } catch (_) {}
+      }
+      refreshStorageSwitcherBadges();
+
       if (data.driveFolderId) {
         activeDriveFolderId = extractFolderIdFromInput(data.driveFolderId);
         document.getElementById("driveFolderInput").value = activeDriveFolderId;
@@ -1608,8 +1815,8 @@
       statusEl.textContent = "구글 시트에서 실제 행을 불러오는 중...";
 
       try {
-        const sep = APPS_SCRIPT_UPLOAD_URL.includes("?") ? "&" : "?";
-        const res = await fetch(`${APPS_SCRIPT_UPLOAD_URL}${sep}action=importSheet&sheetUrl=${encodeURIComponent(sheetUrl)}`);
+        const sep = getActiveAppsScriptUrl().includes("?") ? "&" : "?";
+        const res = await fetch(`${getActiveAppsScriptUrl()}${sep}action=importSheet&sheetUrl=${encodeURIComponent(sheetUrl)}`);
         const data = await res.json();
         if (!data.success || !Array.isArray(data.rows)) {
           throw new Error(data.error || "시트 데이터를 불러오지 못했습니다.");
@@ -2118,7 +2325,7 @@
         ext: resolvedExt
       });
 
-      const res = await fetch(APPS_SCRIPT_UPLOAD_URL, {
+      const res = await fetch(getActiveAppsScriptUrl(), {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
@@ -2155,7 +2362,7 @@
         || `미채번_${formatCompactDateTimeForFile(Date.now())}_미상물품.${rawExt}`;
 
       const folderIdToSend = extractFolderIdFromInput(activeDriveFolderId || document.getElementById("driveFolderInput")?.value || "");
-      const res = await fetch(APPS_SCRIPT_UPLOAD_URL, {
+      const res = await fetch(getActiveAppsScriptUrl(), {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
