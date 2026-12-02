@@ -634,7 +634,7 @@
         const c3 = cols[3] || "";
         const c4 = cols[4] || "";
 
-        if (i === 0 && (c0 === "관리번호" || c1 === "접수일" || c4 === "물품명")) {
+        if (i === 0 && (c0 === "관리번호" || c0 === "접수번호" || c1 === "접수일" || c4 === "물품명")) {
           continue;
         }
         // 실제 물품명이나 습득장소가 있는 행만 등록 (빈 행/임의 생성 방지)
@@ -754,7 +754,7 @@
         const memoParts = [item.memo || "", item.category ? `[분류:${item.category}]` : ""].filter(Boolean);
 
         return {
-          "관리번호": item.itemNumber ?? "",
+          "접수번호": item.itemNumber ?? "",
           "접수일": createdMs ? formatKoreanDateTime(createdMs).slice(0, 10) : "",
           "습득일시": createdMs ? formatKoreanDateTime(createdMs) : "",
           "습득 장소": item.location || "",
