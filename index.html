@@ -389,6 +389,61 @@
           </div>
         </div>
 
+        <!-- 관리자용 교복·의류 퀵메뉴 -->
+        <div id="adminClothingQuickPanel" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-blue-900">⚡ 교복·의류 빠른 선택</span>
+            <button type="button" onclick="resetAdminQuickChips()" class="text-[11px] text-slate-500 underline">초기화</button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-600">품목</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-group="item" data-val="교복 상의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 상의</button>
+              <button type="button" data-group="item" data-val="교복 하의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 하의</button>
+              <button type="button" data-group="item" data-val="가디건" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">가디건</button>
+              <button type="button" data-group="item" data-val="조끼" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">조끼</button>
+              <button type="button" data-group="item" data-val="체육복 상의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">체육복 상의</button>
+              <button type="button" data-group="item" data-val="체육복 하의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">체육복 하의</button>
+              <button type="button" data-group="item" data-val="후드집업" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">후드집업</button>
+              <button type="button" data-group="item" data-val="외투/점퍼" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">외투/점퍼</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-600">교복 브랜드 (7개사)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-group="brand" data-val="스마트" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스마트</button>
+              <button type="button" data-group="brand" data-val="쎈텐" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">쎈텐</button>
+              <button type="button" data-group="brand" data-val="스쿨룩스" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스쿨룩스</button>
+              <button type="button" data-group="brand" data-val="아이비클럽" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">아이비클럽</button>
+              <button type="button" data-group="brand" data-val="어니스티교복왕" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">어니스티교복왕</button>
+              <button type="button" data-group="brand" data-val="엘리트" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">엘리트</button>
+              <button type="button" data-group="brand" data-val="오이텐" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">오이텐</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-600">사이즈</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-group="size" data-val="85" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">85</button>
+              <button type="button" data-group="size" data-val="90" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">90</button>
+              <button type="button" data-group="size" data-val="95" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">95</button>
+              <button type="button" data-group="size" data-val="100" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">100</button>
+              <button type="button" data-group="size" data-val="105" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">105</button>
+              <button type="button" data-group="size" data-val="110" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">110</button>
+              <button type="button" data-group="size" data-val="115" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">115</button>
+              <button type="button" data-group="size" data-val="120" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">120</button>
+              <button type="button" data-group="size" data-val="S" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">S</button>
+              <button type="button" data-group="size" data-val="M" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">M</button>
+              <button type="button" data-group="size" data-val="L" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">L</button>
+              <button type="button" data-group="size" data-val="XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">XL</button>
+              <button type="button" data-group="size" data-val="2XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">2XL</button>
+              <button type="button" data-group="size" data-val="Free" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">Free</button>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">이름표 여부</label>
@@ -427,9 +482,40 @@
         <div id="adminPendingList" class="space-y-2.5"></div>
       </div>
 
-      <!-- 보관 중 관리 목록 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📦 보관 중 물품 관리 (<span id="adminStoredCount">0</span>)</h3>
+      <!-- 보관 중 관리 목록 (기간 조회 · 체크 일괄 삭제 · 전체 초기화) -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📦 보관 중 물품 관리 (<span id="adminStoredCount">0</span>)</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="deleteSelectedStoredItems()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">
+              선택 항목 삭제 (<span id="selectedStoredCount">0</span>)
+            </button>
+            <button type="button" onclick="resetAllLostItemsWithPassword()" class="px-3 py-1.5 rounded-xl bg-rose-950 hover:bg-black text-white text-xs font-extrabold shadow-sm border border-rose-800">
+              ⚠️ 전체 초기화 (비번 필요)
+            </button>
+          </div>
+        </div>
+
+        <!-- 기간 조회 및 전체 선택 바 -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-700">📅 접수일 기간 조회:</span>
+            <input id="adminFilterStartDate" type="date" onchange="renderAdminLists()"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-mono text-xs" />
+            <span class="text-slate-400">~</span>
+            <input id="adminFilterEndDate" type="date" onchange="renderAdminLists()"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-mono text-xs" />
+            <button type="button" onclick="clearAdminDateFilter()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 font-semibold">
+              기간 초기화
+            </button>
+          </div>
+          <label class="inline-flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer select-none">
+            <input id="adminSelectAllStored" type="checkbox" onchange="toggleSelectAllStored(this.checked)"
+              class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500" />
+            <span>조회된 보관 물품 전체 선택</span>
+          </label>
+        </div>
+
         <div id="adminStoredList" class="space-y-2.5"></div>
       </div>
 
@@ -480,6 +566,7 @@
     const settingsDocRef = doc(db, "meta", "appSettings");
 
     let allItems = [];
+    let selectedStoredIds = new Set();
     let activeDriveFolderId = "";
     let configuredAdminPinHash = "";
     let selectedPublicCategory = "전체";
@@ -585,20 +672,23 @@
       return "학용품·잡화";
     }
 
-    function parseDateToMs(dateStr) {
-      const clean = String(dateStr || "").replace(/\./g, "-").replace(/\s+/g, " ").trim();
+    function parseDateToMs(dateStr, fallbackMs = null) {
+      const rawStr = String(dateStr || "").trim();
+      if (!rawStr) return fallbackMs;
+      const clean = rawStr.replace(/\./g, "-").replace(/\s+/g, " ").trim();
       const m = clean.match(/(\d{4})[-년\s]+(\d{1,2})[-월\s]+(\d{1,2})/);
       if (m) {
         const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
         if (!Number.isNaN(dt.getTime())) return dt.getTime();
       }
-      return Date.now();
+      return fallbackMs;
     }
 
     function normalizeCellText(val) {
       return String(val ?? "")
         .replace(/\r\n|\r|\n/g, " / ")
         .replace(/\s+\/\s+/g, " / ")
+        .replace(/\s+/g, " ")
         .trim();
     }
 
@@ -654,61 +744,138 @@
       return rows;
     }
 
+    // 구글 시트 HTML 내보내기 등에서 맨 앞에 붙는 행 번호/시트 인덱스 열 제거
+    function stripLeadingSheetIndexColumn(cellsWithMeta) {
+      if (!Array.isArray(cellsWithMeta) || cellsWithMeta.length === 0) return cellsWithMeta;
+      const texts = cellsWithMeta.map(c => c.text);
+      const first = cellsWithMeta[0];
+
+      // 시트 열 문자 행(['', 'A', 'B', ...])은 상위에서 헤더로 처리
+      if (texts[0] === "" && texts.length > 2 && texts[1] === "A") {
+        return cellsWithMeta.slice(1);
+      }
+      // 행 번호용 TH 셀 제거
+      if (first.tag === "TH" && (first.text === "" || /^\d+$/.test(first.text))) {
+        return cellsWithMeta.slice(1);
+      }
+      // 15열 이상이고 첫 칸이 행 번호(숫자)이며 둘째 칸이 연번(숫자 또는 공란)인 경우 첫 칸 제거
+      if (cellsWithMeta.length >= 15 && /^\d+$/.test(first.text) && (/^\d+$/.test(cellsWithMeta[1]?.text || "") || cellsWithMeta[1]?.text === "")) {
+        return cellsWithMeta.slice(1);
+      }
+      return cellsWithMeta;
+    }
+
+    function isHeaderOrMetaRow(cols) {
+      const c0 = (cols[0] || "").trim();
+      const c1 = (cols[1] || "").trim();
+      const c2 = (cols[2] || "").trim();
+      const c3 = (cols[3] || "").trim();
+      const c4 = (cols[4] || "").trim();
+      const c5 = (cols[5] || "").trim();
+
+      if (c0 === "A" && c1 === "B") return true;
+      if (["관리번호", "접수번호", "연번"].includes(c0) && ["접수일", "습득일시", "물품명"].includes(c1)) return true;
+      if (c1 === "접수일" || c2 === "습득일시" || c3 === "습득 장소" || c4 === "물품명" || c5.startsWith("특징")) {
+        return true;
+      }
+      return false;
+    }
+
     async function importRowsArray(rowsArray, statusEl) {
       let maxNum = 0;
       let importedCount = 0;
+      const existingByNumber = new Map();
+      if (Array.isArray(allItems)) {
+        for (const it of allItems) {
+          const n = Number(it.itemNumber);
+          if (Number.isInteger(n) && n > 0 && !existingByNumber.has(n)) {
+            existingByNumber.set(n, it);
+          }
+        }
+      }
 
       for (let i = 0; i < rowsArray.length; i++) {
-        const cols = Array.isArray(rowsArray[i])
-          ? rowsArray[i].map(c => normalizeCellText(c))
-          : String(rowsArray[i] || "").split("\t").map(c => normalizeCellText(c));
+        const rawRow = rowsArray[i];
+        const cols = Array.isArray(rawRow)
+          ? rawRow.map(c => normalizeCellText(c))
+          : String(rawRow || "").split("\t").map(c => normalizeCellText(c));
+
+        if (isHeaderOrMetaRow(cols)) {
+          continue;
+        }
 
         const c0 = cols[0] || "";
         const c1 = cols[1] || "";
+        const c2 = cols[2] || "";
         const c3 = cols[3] || "";
         const c4 = cols[4] || "";
+        const c5 = cols[5] || "";
+        const c6 = cols[6] || "";
+        const c7 = cols[7] || "";
+        const c9 = cols[9] || "";
+        const c10 = cols[10] || "";
+        const c11 = cols[11] || "";
+        const c12 = cols[12] || "";
+        const c13 = cols[13] || "";
 
-        if (i === 0 && (c0 === "관리번호" || c0 === "접수번호" || c1 === "접수일" || c4 === "물품명")) {
-          continue;
-        }
         // 실제 물품명이나 습득장소가 있는 행만 등록 (빈 행/임의 생성 방지)
         if (!c4 && !c3) continue;
 
-        const numVal = parseInt(c0.replace(/[^0-9]/g, ""), 10);
+        const numDigits = c0.replace(/[^0-9]/g, "");
+        const numVal = numDigits ? parseInt(numDigits, 10) : NaN;
         const itemNumber = Number.isFinite(numVal) && numVal > 0 ? numVal : null;
         if (itemNumber && itemNumber > maxNum) maxNum = itemNumber;
 
-        const returnedFlag = (cols[9] || "").toLowerCase();
-        const returnDateText = cols[10] || "";
+        const returnedFlag = c9.toLowerCase();
+        const returnDateText = c10;
         let status = "보관중";
-        if (returnedFlag === "폐기" || returnDateText === "폐기") {
+        if (returnedFlag.includes("폐기") || returnDateText.includes("폐기") || c11.includes("폐기")) {
           status = "폐기완료";
         } else if (returnedFlag === "o" || returnedFlag.includes("나눔") || returnDateText !== "") {
           status = "반환완료";
         }
 
-        const itemName = c4;
-        const memoText = cols[5] || "";
-        const createdAtMs = parseDateToMs(c1 || cols[2] || "");
+        const itemName = c4 || "미기재 물품";
+        const memoParts = [
+          c5,
+          c6 ? `습득:${c6}` : "",
+          c7 && c7 !== "학생안전부" ? `보관:${c7}` : "",
+          c11 && status !== "보관중" ? `처리:${c11}` : "",
+          c12
+        ].filter(Boolean);
+        const memo = memoParts.join(" / ");
+
+        const parsedCreatedMs = parseDateToMs(c1 || c2 || "", null);
+        const existingItem = itemNumber ? existingByNumber.get(itemNumber) : null;
+        const createdAtMs = parsedCreatedMs ?? (existingItem?.createdAtMs || Date.now());
+        const photoUrl = c13.startsWith("data:image/") ? c13 : toThumbnailUrl(c13);
 
         if (statusEl) {
           statusEl.textContent = `실제 행 등록 중... (${importedCount + 1}건 처리)`;
         }
 
-        await addDoc(itemsCol, {
+        const payload = {
           itemNumber,
-          category: inferCategoryFromItem(itemName, memoText),
+          category: inferCategoryFromItem(itemName, memo),
           itemName,
           location: c3 || "미기재",
-          hasName: memoText.includes("이름") ? "있음" : "없음",
-          memo: [memoText, cols[6] ? `습득:${cols[6]}` : "", cols[12] || ""].filter(Boolean).join(" / "),
-          photoUrl: (cols[13] || "").startsWith("data:image/") ? (cols[13] || "") : toThumbnailUrl(cols[13] || ""),
+          hasName: memo.includes("이름") ? "있음" : "없음",
+          memo,
+          photoUrl,
           status,
           createdAtMs,
-          approvedAtMs: createdAtMs,
-          returnedAtMs: status === "반환완료" ? parseDateToMs(returnDateText) : null,
-          createdAt: serverTimestamp()
-        });
+          approvedAtMs: existingItem?.approvedAtMs || createdAtMs,
+          returnedAtMs: status === "반환완료" ? parseDateToMs(returnDateText, Date.now()) : null
+        };
+
+        if (existingItem && existingItem.id) {
+          await updateDoc(doc(db, "lostItems", existingItem.id), payload);
+        } else {
+          await addDoc(itemsCol, {
+            ...payload,
+            createdAt: serverTimestamp()
+          });
+        }
         importedCount++;
       }
 
@@ -742,6 +909,159 @@
       } catch (err) {
         statusEl.textContent = "오류: " + err.message;
         alert("시트 가져오기 실패: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function extractImageSrcFromCell(cellEl) {
+      if (!cellEl) return "";
+      const imgEl = cellEl.querySelector("img");
+      if (imgEl) {
+        const srcAttr = (imgEl.getAttribute("src") || "").trim();
+        if (srcAttr) return srcAttr;
+      }
+      const styleAttr = (cellEl.getAttribute("style") || "");
+      const bgMatch = styleAttr.match(/url\(["']?([^"')]+)["']?\)/i);
+      if (bgMatch && bgMatch[1]) return bgMatch[1].trim();
+      return "";
+    }
+
+    function parseHtmlTableRowsAndImages(htmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, "text/html");
+      const tables = Array.from(doc.querySelectorAll("table"));
+      if (tables.length === 0) return [];
+
+      tables.sort((a, b) => b.querySelectorAll("tr").length - a.querySelectorAll("tr").length);
+      const targetTable = tables[0];
+      const trList = Array.from(targetTable.querySelectorAll("tr"));
+
+      const parsed = [];
+      for (const tr of trList) {
+        const rawCells = Array.from(tr.children).filter(el => el.tagName === "TD" || el.tagName === "TH");
+        if (rawCells.length === 0) continue;
+
+        let cellsWithMeta = rawCells.map(cell => ({
+          tag: cell.tagName,
+          text: normalizeCellText(cell.innerText || cell.textContent || ""),
+          img: extractImageSrcFromCell(cell)
+        }));
+
+        cellsWithMeta = stripLeadingSheetIndexColumn(cellsWithMeta);
+        const rowCells = cellsWithMeta.map(c => c.text);
+
+        let foundImg = "";
+        for (const c of cellsWithMeta) {
+          if (c.img) {
+            foundImg = c.img;
+            break;
+          }
+        }
+        if (foundImg) {
+          while (rowCells.length < 14) rowCells.push("");
+          if (!rowCells[13]) {
+            rowCells[13] = foundImg;
+          }
+        }
+        if (rowCells.some(c => c.length > 0)) {
+          parsed.push(rowCells);
+        }
+      }
+      return parsed;
+    }
+
+    window.handleHtmlFileUpload = async function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById("htmlFileStatus");
+      statusEl.textContent = `"${file.name}" HTML 파일 분석 중...`;
+
+      try {
+        const htmlText = await file.text();
+        const parsedRows = parseHtmlTableRowsAndImages(htmlText);
+        if (parsedRows.length === 0) {
+          throw new Error("HTML 파일에서 표(table) 데이터를 찾지 못했습니다.");
+        }
+
+        statusEl.textContent = `표 ${parsedRows.length}행 확인 · 실제 항목 및 이미지 등록 중...`;
+        const { importedCount, maxNum } = await importRowsArray(parsedRows, statusEl);
+        statusEl.textContent = `완료: "${file.name}"에서 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
+        alert(`"${file.name}" 파일에서 실제 ${importedCount}건이 등록되었습니다.`);
+      } catch (err) {
+        statusEl.textContent = "오류: " + err.message;
+        alert("HTML 업로드 등록 실패: " + err.message);
+      } finally {
+        event.target.value = "";
+      }
+    };
+
+    window.handleSheetFileUpload = async function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById("sheetFileStatus");
+      statusEl.textContent = `"${file.name}" 파일 읽는 중...`;
+
+      try {
+        let rows = [];
+        const lowerName = file.name.toLowerCase();
+
+        if (lowerName.endsWith(".csv")) {
+          const text = await file.text();
+          const wb = XLSX.read(text, { type: "string", raw: false });
+          const firstSheetName = wb.SheetNames.includes("원본") ? "원본" : wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheetName];
+          rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
+        } else {
+          if (typeof XLSX === "undefined") {
+            throw new Error("엑셀 파서를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
+          }
+          const buffer = await file.arrayBuffer();
+          const wb = XLSX.read(buffer, { type: "array", raw: false });
+          const firstSheetName = wb.SheetNames.includes("원본") ? "원본" : wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheetName];
+          rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
+        }
+
+        const cleanRows = rows
+          .map(r => Array.isArray(r) ? r.map(c => normalizeCellText(c)) : [])
+          .filter(r => r.some(cell => cell.length > 0));
+
+        if (cleanRows.length === 0) {
+          throw new Error("파일에서 읽을 수 있는 데이터 행이 없습니다.");
+        }
+
+        statusEl.textContent = `총 ${cleanRows.length}행 확인 · 실제 항목 등록 중...`;
+        const { importedCount, maxNum } = await importRowsArray(cleanRows, statusEl);
+        statusEl.textContent = `완료: "${file.name}"에서 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
+        alert(`"${file.name}" 파일에서 실제 ${importedCount}건이 등록되었습니다.`);
+      } catch (err) {
+        statusEl.textContent = "오류: " + err.message;
+        alert("파일 업로드 등록 실패: " + err.message);
+      } finally {
+        event.target.value = "";
+      }
+    };
+
+    window.handleBulkImportSheetRows = async function() {
+      const rawText = document.getElementById("bulkPasteInput").value.trim();
+      if (!rawText) {
+        alert("붙여넣을 행 데이터가 없습니다.");
+        return;
+      }
+      const btn = document.getElementById("bulkImportBtn");
+      const statusEl = document.getElementById("bulkImportStatus");
+      const parsedRows = parseDelimitedRows(rawText).filter(r => r.some(cell => cell.length > 0));
+      btn.disabled = true;
+      try {
+        const { importedCount, maxNum } = await importRowsArray(parsedRows, statusEl);
+        document.getElementById("bulkPasteInput").value = "";
+        statusEl.textContent = `완료: 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
+        alert(`${importedCount}건이 등록되었습니다.`);
+      } catch (err) {
+        alert("등록 중 오류: " + err.message);
       } finally {
         btn.disabled = false;
       }
@@ -1250,6 +1570,8 @@
 
         document.getElementById("adminAddForm").reset();
         clearPhoto("admin");
+        resetAdminQuickChips();
+        document.getElementById("adminClothingQuickPanel")?.classList.remove("hidden");
         alert(`#${nextNumber}번 물품이 보관 목록에 등록되었습니다.`);
       } catch (err) {
         alert("입고 등록 실패: " + err.message);
@@ -1399,13 +1721,139 @@
       }
     }
 
+    async function verifyAdminPasswordForReset() {
+      if (!settingsLoaded) {
+        await Promise.race([
+          settingsLoadedPromise,
+          new Promise((r) => setTimeout(r, 1500))
+        ]);
+      }
+      if (!configuredAdminPinHash) {
+        alert("관리자 비밀번호가 아직 설정되지 않았습니다. 먼저 상단 '관리자 비밀번호 설정 및 변경'에서 비밀번호를 설정해 주세요.");
+        return false;
+      }
+      const inputPass = prompt("전체 초기화를 실행하려면 관리자 비밀번호를 입력하세요.\n(보관중·대기중·반환/폐기 내역 및 관리번호 카운터가 모두 초기화됩니다.)");
+      if (inputPass === null) return false;
+      const inputHash = await hashPin(inputPass);
+      if (inputHash !== configuredAdminPinHash) {
+        alert("관리자 비밀번호가 일치하지 않습니다. 전체 초기화가 취소되었습니다.");
+        return false;
+      }
+      return true;
+    }
+
+    window.toggleStoredItemSelection = function(docId, checked) {
+      if (!docId) return;
+      if (checked) {
+        selectedStoredIds.add(docId);
+      } else {
+        selectedStoredIds.delete(docId);
+      }
+      updateSelectedStoredCountUI();
+    };
+
+    window.toggleSelectAllStored = function(checked) {
+      const visibleCheckboxes = document.querySelectorAll(".admin-stored-checkbox");
+      visibleCheckboxes.forEach((cb) => {
+        cb.checked = checked;
+        const id = cb.dataset.id;
+        if (id) {
+          if (checked) selectedStoredIds.add(id);
+          else selectedStoredIds.delete(id);
+        }
+      });
+      updateSelectedStoredCountUI();
+    };
+
+    function updateSelectedStoredCountUI() {
+      const countEl = document.getElementById("selectedStoredCount");
+      if (countEl) countEl.textContent = selectedStoredIds.size;
+      const allBox = document.getElementById("adminSelectAllStored");
+      const visibleCheckboxes = Array.from(document.querySelectorAll(".admin-stored-checkbox"));
+      if (allBox) {
+        allBox.checked = visibleCheckboxes.length > 0 && visibleCheckboxes.every(cb => cb.checked);
+      }
+    }
+
+    window.clearAdminDateFilter = function() {
+      const sEl = document.getElementById("adminFilterStartDate");
+      const eEl = document.getElementById("adminFilterEndDate");
+      if (sEl) sEl.value = "";
+      if (eEl) eEl.value = "";
+      renderAdminLists();
+    };
+
+    window.deleteSelectedStoredItems = async function() {
+      const ids = Array.from(selectedStoredIds);
+      if (ids.length === 0) {
+        alert("삭제할 보관 물품을 먼저 체크해 주세요.");
+        return;
+      }
+      if (!confirm(`선택한 보관 물품 ${ids.length}건을 일괄 삭제하시겠습니까?`)) return;
+
+      try {
+        for (const id of ids) {
+          await deleteDoc(doc(db, "lostItems", id));
+          selectedStoredIds.delete(id);
+        }
+        updateSelectedStoredCountUI();
+        alert(`${ids.length}건이 일괄 삭제되었습니다.`);
+      } catch (err) {
+        alert("일괄 삭제 중 오류: " + err.message);
+      }
+    };
+
+    window.resetAllLostItemsWithPassword = async function() {
+      if (allItems.length === 0) {
+        alert("초기화할 분실물 데이터가 없습니다.");
+        return;
+      }
+      const ok = await verifyAdminPasswordForReset();
+      if (!ok) return;
+
+      if (!confirm(`정말로 전체 분실물 데이터(${allItems.length}건)와 번호 카운터를 모두 삭제·초기화하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) {
+        return;
+      }
+
+      try {
+        const snapshotIds = allItems.map(i => i.id);
+        for (const id of snapshotIds) {
+          await deleteDoc(doc(db, "lostItems", id));
+        }
+        await setDoc(counterDocRef, { lastNumber: 0 }, { merge: true });
+        selectedStoredIds.clear();
+        updateSelectedStoredCountUI();
+        alert("전체 분실물 데이터와 관리번호 카운터가 초기화되었습니다.");
+      } catch (err) {
+        alert("전체 초기화 중 오류: " + err.message);
+      }
+    };
+
     function renderAdminLists() {
       const pending = allItems.filter(i => i.status === "대기중");
-      const stored = allItems.filter(i => i.status === "보관중");
+      const startVal = (document.getElementById("adminFilterStartDate")?.value || "").trim();
+      const endVal = (document.getElementById("adminFilterEndDate")?.value || "").trim();
+      const startMs = startVal ? new Date(startVal + "T00:00:00").getTime() : null;
+      const endMs = endVal ? new Date(endVal + "T23:59:59.999").getTime() : null;
+
+      const allStored = allItems.filter(i => i.status === "보관중");
+      const stored = allStored.filter(item => {
+        const ms = Number(item.createdAtMs || 0);
+        if (startMs !== null && ms < startMs) return false;
+        if (endMs !== null && ms > endMs) return false;
+        return true;
+      });
+
+      const currentIdSet = new Set(allStored.map(i => i.id));
+      Array.from(selectedStoredIds).forEach(id => {
+        if (!currentIdSet.has(id)) selectedStoredIds.delete(id);
+      });
       const closed = allItems.filter(i => i.status === "반환완료" || i.status === "폐기완료");
 
       document.getElementById("adminPendingCount").textContent = pending.length;
-      document.getElementById("adminStoredCount").textContent = stored.length;
+      document.getElementById("adminStoredCount").textContent = (startMs !== null || endMs !== null)
+        ? `${stored.length}/${allStored.length}`
+        : String(stored.length);
       document.getElementById("adminClosedCount").textContent = closed.length;
 
       document.getElementById("adminPendingList").innerHTML = pending.length === 0
@@ -1427,14 +1875,23 @@
           `).join("");
 
       document.getElementById("adminStoredList").innerHTML = stored.length === 0
-        ? `<p class="text-xs text-slate-400 py-3">보관 중인 물품이 없습니다.</p>`
-        : stored.map(item => `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+        ? `<p class="text-xs text-slate-400 py-3">조건에 맞는 보관 중인 물품이 없습니다.</p>`
+        : stored.map(item => {
+            const dt = item.createdAtMs ? new Date(item.createdAtMs) : null;
+            const dateLabel = dt
+              ? `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`
+              : "";
+            const isChecked = selectedStoredIds.has(item.id);
+            return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border ${isChecked ? "border-rose-300 bg-rose-50/40" : "border-slate-200 bg-slate-50/60"}">
               <div class="flex items-center gap-3">
+                <input type="checkbox" data-id="${escapeHtml(item.id)}" ${isChecked ? "checked" : ""}
+                  onchange="toggleStoredItemSelection('${escapeHtml(item.id)}', this.checked)"
+                  class="admin-stored-checkbox w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0 cursor-pointer" />
                 ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
                 <div>
                   <div class="text-xs font-extrabold text-slate-900">#${item.itemNumber ?? "-"} · ${escapeHtml(item.itemName)}</div>
-                  <div class="text-[11px] text-slate-600">${escapeHtml(item.category)} · ${escapeHtml(item.location)}</div>
+                  <div class="text-[11px] text-slate-600">${escapeHtml(item.category)} · ${escapeHtml(item.location)}${dateLabel ? ` · 접수 ${dateLabel}` : ""}</div>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -1442,7 +1899,9 @@
                 <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">삭제</button>
               </div>
             </div>
-          `).join("");
+          `;
+          }).join("");
+      updateSelectedStoredCountUI();
 
       document.getElementById("adminClosedList").innerHTML = closed.length === 0
         ? `<p class="text-xs text-slate-400 py-2">반환·폐기 완료 내역이 없습니다.</p>`
@@ -1499,6 +1958,39 @@
     window.resetQuickChips = function() {
       quickSelection = { item: "", brand: "", size: "" };
       document.querySelectorAll("#clothingQuickPanel [data-group]").forEach(b => b.classList.remove("active"));
+    };
+
+    let adminQuickSelection = { item: "", brand: "", size: "" };
+    const adminCategoryEl = document.getElementById("adminCategory");
+    if (adminCategoryEl) {
+      adminCategoryEl.addEventListener("change", () => {
+        const cat = adminCategoryEl.value;
+        document.getElementById("adminClothingQuickPanel").classList.toggle("hidden", cat !== "교복·체육복" && cat !== "사복·외투");
+      });
+    }
+
+    document.querySelectorAll("#adminClothingQuickPanel [data-group]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const group = btn.dataset.group;
+        const val = btn.dataset.val;
+        const isSame = adminQuickSelection[group] === val;
+        document.querySelectorAll(`#adminClothingQuickPanel [data-group="${group}"]`).forEach(b => b.classList.remove("active"));
+        if (!isSame) {
+          btn.classList.add("active");
+          adminQuickSelection[group] = val;
+        } else {
+          adminQuickSelection[group] = "";
+        }
+        const composed = [adminQuickSelection.brand, adminQuickSelection.item, adminQuickSelection.size].filter(Boolean).join(" ");
+        if (composed) {
+          document.getElementById("adminItemName").value = composed;
+        }
+      });
+    });
+
+    window.resetAdminQuickChips = function() {
+      adminQuickSelection = { item: "", brand: "", size: "" };
+      document.querySelectorAll("#adminClothingQuickPanel [data-group]").forEach(b => b.classList.remove("active"));
     };
 
     document.getElementById("publicSearchInput").addEventListener("input", renderPublicFeed);
