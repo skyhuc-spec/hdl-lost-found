@@ -35,13 +35,6 @@
       font-weight: 600;
       box-shadow: 0 2px 6px rgba(29, 78, 216, 0.22);
     }
-    .lost-chip-btn.active {
-      background-color: #d97706;
-      color: #ffffff;
-      border-color: #d97706;
-      font-weight: 700;
-      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.24);
-    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -66,7 +59,7 @@
         <button id="navReportBtn" onclick="switchMainView('report')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
           + 습득물 신고
         </button>
-        <button id="navLostClaimBtn" onclick="switchMainView('lostClaim')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+        <button id="navLostReportBtn" onclick="switchMainView('lostReport')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
           🔎 분실물 신고
         </button>
         <button id="navAdminBtn" onclick="handleAdminNavClick()" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 flex items-center gap-1.5 transition">
@@ -113,7 +106,7 @@
   <!-- 메인 콘텐츠 -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
 
-    <!-- 1. 공개 조회 화면 (찾는 사람) -->
+    <!-- 1. 공개 조회 화면 -->
     <section id="viewPublic" class="space-y-4">
       <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="space-y-1">
@@ -132,7 +125,7 @@
         </div>
       </div>
 
-      <!-- 카테고리 & 검색 -->
+      <!-- 카테고리 & 검색 & 학생용 상세 필터 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="publicCategoryTabs">
           <button type="button" data-cat="전체" class="chip-btn active shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">전체</button>
@@ -146,7 +139,7 @@
         <div class="flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-            <input id="publicSearchInput" type="text" placeholder="품목명, 관리번호, 습득장소로 검색 (예: 스마트, 100, 후드, 운동장)"
+            <input id="publicSearchInput" type="text" placeholder="품목명, 관리번호, 습득장소, 특징으로 검색 (예: 스마트, 100, 후드, 운동장)"
               class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
             <button id="publicSearchClear" type="button" onclick="clearPublicSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
           </div>
@@ -156,24 +149,65 @@
             <option value="oldest">오래된 순</option>
           </select>
         </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+              <input id="publicPhotoOnlyCheck" type="checkbox" onchange="renderPublicFeed()" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>사진 있는 항목만</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+              <input id="publicExpiringOnlyCheck" type="checkbox" onchange="renderPublicFeed()" class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500" />
+              <span>보관 5일 이하 임박만</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="publicResultSummary" class="text-[11px] font-bold text-slate-500"></span>
+            <button type="button" onclick="resetPublicFilters()" class="text-[11px] font-semibold text-blue-700 hover:underline">필터 초기화</button>
+          </div>
+        </div>
       </div>
 
       <div id="publicFeedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       <div id="publicEmptyState" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
         <div class="text-3xl">📭</div>
-        <p class="text-sm font-bold text-slate-700">현재 표시할 보관 중 분실물이 없습니다.</p>
+        <p class="text-sm font-bold text-slate-700">조건에 맞는 보관 중 분실물이 없습니다.</p>
+      </div>
+
+      <!-- 관리자 승인 후 게시되는 분실물 찾기 게시판 -->
+      <div class="pt-4 space-y-3">
+        <div class="bg-white border border-amber-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-md">분실물 찾기 게시판</span>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">친구의 분실물을 찾아주세요!</h2>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5">
+              관리자 승인 후 게시된 분실물입니다. 어딘가에서 보거나 주웠다면 <strong>"찾았어요 (학생안전부 전달)"</strong> 버튼을 눌러 안내를 확인하세요.
+            </p>
+          </div>
+          <div class="shrink-0 text-right">
+            <span class="inline-block px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-800">
+              게시 중 <span id="approvedLostCount">0</span>건
+            </span>
+          </div>
+        </div>
+
+        <div id="approvedLostBoardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="approvedLostBoardEmpty" class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-400">
+          현재 게시 중인 분실물 신고가 없습니다.
+        </div>
       </div>
     </section>
 
-    <!-- 2-1. 습득물 신고 화면 (습득자) -->
+    <!-- 2. 습득물 신고 화면 -->
     <section id="viewReport" class="hidden max-w-2xl mx-auto">
       <form id="reportForm" onsubmit="handleReportSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
         <div class="border-b border-slate-100 pb-3">
           <h2 class="text-lg font-extrabold text-slate-900">분실물 습득 신고</h2>
-          <p class="text-xs text-slate-500 mt-1">사진을 올린 뒤 물건은 <strong>학생안전부</strong>로 가져다주세요. 관리자 등록 승인 후 게시됩니다.</p>
+          <p class="text-xs text-slate-500 mt-1">사진을 올린 뒤 물건은 <strong>학생안전부실 앞 임시 보관함</strong>에 넣어주세요. 관리자 확인 후 공개 목록에 반영됩니다.</p>
         </div>
 
-        <!-- 사진 -->
         <div class="space-y-2">
           <label class="block text-xs font-bold text-slate-700">1. 물품 사진 <span class="text-rose-500">*</span></label>
           <div class="flex flex-wrap items-center gap-3">
@@ -181,9 +215,9 @@
               <span>📷 사진 촬영 / 선택</span>
               <input id="reportPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'report')" />
             </label>
-            <span id="reportPhotoStatus" class="text-xs text-slate-500">자동 압축 후 지정된 Google Drive 폴더에 저장됩니다.</span>
+            <span id="reportPhotoStatus" class="text-xs text-slate-500">자동 압축 후 내 Google Drive에 저장됩니다.</span>
           </div>
-          <div id="reportPhotoNotice" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-900">
+          <div id="reportPhotoNotice" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-900">
             사진이 첨부되었습니다. 관리자가 등록 승인을 하면 게시되며, 습득물은 학생안전부로 가져다주세요.
           </div>
           <div id="reportPhotoPreviewWrap" class="hidden relative w-44 h-44 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 mt-2">
@@ -192,7 +226,6 @@
           </div>
         </div>
 
-        <!-- 분류 -->
         <div class="space-y-2">
           <label class="block text-xs font-bold text-slate-700">2. 분류 선택 <span class="text-rose-500">*</span></label>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="reportCategoryGroup">
@@ -208,7 +241,6 @@
           </div>
         </div>
 
-        <!-- 의류 퀵메뉴 -->
         <div id="clothingQuickPanel" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold text-blue-900">⚡ 교복·의류 빠른 선택</span>
@@ -263,7 +295,6 @@
           </div>
         </div>
 
-        <!-- 물품명 / 습득장소 / 이름표 / 특징 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">3. 물품명 (직접 입력 가능) <span class="text-rose-500">*</span></label>
@@ -289,6 +320,7 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">6. 특징 / 메모</label>
             <input id="reportMemo" type="text" placeholder="예: 왼쪽 소매 자수, 케이스 색상"
               class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <p id="reportFilterNotice" class="hidden mt-1 text-[11px] font-semibold text-amber-700"></p>
           </div>
         </div>
 
@@ -298,143 +330,109 @@
       </form>
     </section>
 
-    <!-- 2-2. 분실물 신고 화면 (잃어버린 사람이 무엇을 / 언제 / 어디서 잃어버렸는지 등록) -->
-    <section id="viewLostClaim" class="hidden space-y-6">
-      <div class="max-w-2xl mx-auto">
-        <form id="lostClaimForm" onsubmit="handleLostClaimSubmit(event)" class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm space-y-5">
-          <div class="border-b border-amber-100 pb-3">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-extrabold">분실물 신고</span>
-              <h2 class="text-lg font-extrabold text-slate-900">무엇을 · 언제 · 어디서 잃어버렸나요?</h2>
-            </div>
-            <p class="text-xs text-slate-600 mt-1">
-              친구들이 함께 보고 찾아줄 수 있도록 분실물 정보만 깔끔하게 적어 주세요. <strong>보상·사례금 관련 내용이나 특정 사람을 의심·비난하는 표현은 입력할 수 없습니다.</strong>
-            </p>
-          </div>
-
-          <!-- 1. 무엇을 (물품명) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">1. 무엇을 잃어버렸나요? (물품명) <span class="text-rose-500">*</span></label>
-              <input id="lostItemName" type="text" required placeholder="예: 검은색 필통, 에어팟 프로, 체육복 상의"
-                oninput="sanitizeNeutralField(this)"
-                class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">분류 선택 <span class="text-rose-500">*</span></label>
-              <select id="lostCategory" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <option value="교복·체육복">교복·체육복</option>
-                <option value="사복·외투">사복·외투</option>
-                <option value="전자기기·귀중품">전자기기·귀중품</option>
-                <option value="학용품·잡화">학용품·잡화</option>
-                <option value="현금">현금</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- 2. 언제 / 3. 어디서 -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">2. 언제 잃어버렸나요? <span class="text-rose-500">*</span></label>
-              <input id="lostWhenText" type="text" required placeholder="예: 오늘 점심시간(12:30경), 어제 5교시 후"
-                oninput="sanitizeNeutralField(this)"
-                class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">3. 어디서 잃어버렸나요? <span class="text-rose-500">*</span></label>
-              <input id="lostWhereText" type="text" required placeholder="예: 본관 2층 복도, 체육관 벤치, 급식실 앞"
-                oninput="sanitizeNeutralField(this)"
-                class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-          </div>
-
-          <!-- 4. 물품 특징/메모 (분실물 정보만) -->
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">4. 물품 특징 / 메모 (색상·무늬·이름 기재 여부 등 분실물 정보만 작성)</label>
-            <input id="lostMemo" type="text" placeholder="예: 투명 케이스, 안쪽에 이니셜 스티커 있음"
-              oninput="sanitizeNeutralField(this)"
-              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            <p id="lostSanitizeFeedback" class="hidden mt-1 text-[11px] font-semibold text-amber-700"></p>
-          </div>
-
-          <!-- 5. 사진 선택지 (물품 사진 / 잃어버린 장소 사진) -->
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-xs font-extrabold text-slate-800">5. 사진 첨부 (선택 · 옛날 사진이나 참고 이미지도 가능)</label>
-              <div class="flex items-center gap-1.5" id="lostPhotoTypeGroup">
-                <button type="button" data-photo-type="물품 사진" onclick="setLostPhotoType('물품 사진')"
-                  class="lost-chip-btn active px-3 py-1 rounded-full text-xs border border-slate-200 bg-white text-slate-700">📦 물품 사진</button>
-                <button type="button" data-photo-type="잃어버린 장소 사진" onclick="setLostPhotoType('잃어버린 장소 사진')"
-                  class="lost-chip-btn px-3 py-1 rounded-full text-xs border border-slate-200 bg-white text-slate-700">📍 잃어버린 장소 사진</button>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2.5">
-              <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">
-                <span>📷 파일 선택 / 촬영</span>
-                <input id="lostPhotoInput" type="file" accept="image/*" class="hidden" onchange="handleLostClaimPhotoFile(event)" />
-              </label>
-              <input id="lostPhotoUrlInput" type="text" placeholder="참고 이미지 링크(URL) 직접 입력도 가능"
-                oninput="handleLostClaimPhotoUrlInput(this.value)"
-                class="flex-1 min-w-[180px] px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-
-            <div class="space-y-1">
-              <div class="text-[11px] font-bold text-slate-600">참고 이미지 빠른 선택 (실물 사진이 없을 때 활용)</div>
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="applySampleReferencePhoto('물품 사진', '필통/학용품 참고', 'https://placehold.co/600x400/e2e8f0/1e293b?text=Item+Reference')"
-                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-xs text-slate-700">✏️ 학용품·필통 예시</button>
-                <button type="button" onclick="applySampleReferencePhoto('물품 사진', '전자기기 참고', 'https://placehold.co/600x400/dbeafe/1e3a8a?text=Earbuds+Case+Ref')"
-                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-xs text-slate-700">🎧 이어폰·케이스 예시</button>
-                <button type="button" onclick="applySampleReferencePhoto('잃어버린 장소 사진', '본관 복도·교실 참고', 'https://placehold.co/600x400/fef3c7/78350f?text=Hallway+Location+Ref')"
-                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-xs text-slate-700">🏫 교실·복도 장소 예시</button>
-                <button type="button" onclick="applySampleReferencePhoto('잃어버린 장소 사진', '체육관·운동장 참고', 'https://placehold.co/600x400/dcfce7/14532d?text=Gym+or+Field+Ref')"
-                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-xs text-slate-700">🏃 체육관·운동장 예시</button>
-              </div>
-            </div>
-
-            <div id="lostPhotoNotice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950">
-              사진이 첨부되었습니다. 관리자가 등록 승인을 하면 게시되며, 습득물은 학생안전부로 가져다주세요.
-            </div>
-
-            <div id="lostPhotoPreviewWrap" class="hidden relative w-44 h-44 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-              <img id="lostPhotoPreview" src="" alt="분실물 참고 사진 미리보기" class="w-full h-full object-cover" />
-              <span id="lostPhotoTypeBadge" class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">물품 사진</span>
-              <button type="button" onclick="clearLostClaimPhoto()" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/75 text-white text-xs flex items-center justify-center">✕</button>
-            </div>
-          </div>
-
-          <button id="lostClaimSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm shadow-sm">
-            분실물 신고 등록하기 (승인 대기)
-          </button>
-        </form>
-      </div>
-
-      <!-- 승인된 분실물 신고 목록 (학생들이 함께 보고 찾아주는 게시판) -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">📢 친구들이 찾고 있는 분실물 목록</h3>
-            <p class="text-xs text-slate-500">아래 물건을 발견했다면 "찾았어요(학생안전부 전달)" 버튼을 눌러 알려주세요.</p>
-          </div>
-          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold">
-            게시 중 <span id="approvedLostClaimsCount">0</span>건
-          </span>
+    <!-- 2-B. 분실물 신고 화면 -->
+    <section id="viewLostReport" class="hidden max-w-2xl mx-auto">
+      <form id="lostReportForm" onsubmit="handleLostReportSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-lg font-extrabold text-slate-900">🔎 분실물 신고</h2>
+          <p class="text-xs text-slate-500 mt-1">잃어버린 물건 정보를 남기면 <strong>관리자 승인 후 분실물 찾기 게시판</strong>에 게시됩니다. 보상 유도나 특정인 의심·비난 표현은 자동으로 걸러집니다.</p>
         </div>
-        <div id="approvedLostClaimsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        <div id="approvedLostClaimsEmpty" class="hidden bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-500">
-          현재 승인되어 게시 중인 분실물 신고가 없습니다.
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">1. 무엇을 잃어버렸나요? (물품명) <span class="text-rose-500">*</span></label>
+            <input id="lostItemName" type="text" required placeholder="예: 에어팟 프로, 체육복 상의"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">분류 <span class="text-rose-500">*</span></label>
+            <select id="lostCategory" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="교복·체육복">교복·체육복</option>
+              <option value="사복·외투">사복·외투</option>
+              <option value="전자기기·귀중품">전자기기·귀중품</option>
+              <option value="학용품·잡화">학용품·잡화</option>
+              <option value="현금">현금</option>
+            </select>
+          </div>
         </div>
-      </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">2. 언제 잃어버렸나요? <span class="text-rose-500">*</span></label>
+            <input id="lostWhen" type="text" required placeholder="예: 오늘 점심시간, 12월 2일 3교시 후"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">3. 어디서 잃어버렸나요? <span class="text-rose-500">*</span></label>
+            <input id="lostWhere" type="text" required placeholder="예: 본관 3층 복도, 급식실 앞, 체육관"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">4. 물품 특징 / 메모</label>
+          <textarea id="lostMemo" rows="3" placeholder="색상, 스티커·이니셜 등 특징을 적어주세요. (사례금·현상금·기프티콘 등 보상 표현이나 특정인 추측·비난은 자동 제거됩니다)"
+            class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <p id="lostFilterNotice" class="hidden mt-1 text-[11px] font-semibold text-amber-700"></p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-extrabold text-slate-800">5. 사진 첨부 선택 (선택 사항)</label>
+            <div class="flex items-center gap-1.5" id="lostPhotoTypeGroup">
+              <button type="button" data-photo-type="물품 사진" class="chip-btn active px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">물품 사진</button>
+              <button type="button" data-photo-type="잃어버린 장소 사진" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">잃어버린 장소 사진</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
+              <span>📷 파일 선택 / 촬영</span>
+              <input id="lostPhotoFileInput" type="file" accept="image/*" class="hidden" onchange="handleLostPhotoFile(event)" />
+            </label>
+            <span id="lostPhotoStatus" class="text-xs text-slate-500">첨부하지 않아도 등록할 수 있습니다.</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="lostPhotoUrlInput" type="text" placeholder="이미지 URL 직접 입력 (https://...)"
+              class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
+            <button type="button" onclick="applyLostPhotoUrl()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0">
+              URL 적용
+            </button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-600">참고 이미지 빠른 선택</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="selectLostSampleImage('교복·체육복')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700">👕 교복·체육복 참고</button>
+              <button type="button" onclick="selectLostSampleImage('사복·외투')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700">🧥 사복·외투 참고</button>
+              <button type="button" onclick="selectLostSampleImage('전자기기·귀중품')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700">🎧 전자기기 참고</button>
+              <button type="button" onclick="selectLostSampleImage('학용품·잡화')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700">✏️ 학용품·잡화 참고</button>
+            </div>
+          </div>
+
+          <div id="lostPhotoNotice" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-900">
+            사진이 첨부되었습니다. 관리자가 등록 승인을 하면 게시되며, 습득물은 학생안전부로 가져다주세요.
+          </div>
+
+          <div id="lostPhotoPreviewWrap" class="hidden relative w-44 h-44 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+            <img id="lostPhotoPreview" src="" alt="분실물 참고 사진 미리보기" class="w-full h-full object-cover" />
+            <button type="button" onclick="clearLostPhoto()" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/75 text-white text-xs flex items-center justify-center">✕</button>
+          </div>
+        </div>
+
+        <button id="lostReportSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm shadow-sm">
+          분실물 신고 접수하기
+        </button>
+      </form>
     </section>
 
     <!-- 3. 관리자 화면 -->
     <section id="viewAdmin" class="hidden space-y-5">
-      <!-- 상단 제어 바 & 엑셀 다운로드 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">학생안전부 관리자 모드</h2>
-          <p class="text-xs text-slate-500">습득물 관리대장 엑셀 다운로드, Google Drive 저장 폴더 변경, 승인·반환 관리를 실행합니다.</p>
+          <p class="text-xs text-slate-500">습득물 관리대장 엑셀 다운로드, Google Drive 저장 위치 설정, 승인·반환 관리를 실행합니다.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="exportLedgerToExcel()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5">
@@ -446,22 +444,22 @@
         </div>
       </div>
 
-      <!-- Google Drive 저장 폴더 변경 카드 -->
+      <!-- Google Drive 저장 위치 설정 카드 -->
       <div class="bg-white border border-blue-200 rounded-2xl p-4 shadow-sm space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-blue-950">📁 사진 저장용 Google Drive 폴더 설정</h3>
+          <h3 class="text-sm font-extrabold text-blue-950">📁 사진 저장 위치 설정 (기본: 내 Google Drive 바로 저장)</h3>
           <span id="currentFolderBadge" class="text-[11px] font-mono bg-blue-50 text-blue-800 px-2.5 py-0.5 rounded-full border border-blue-200">
-            현재 폴더: 기본 설정 사용 중
+            현재: 내 Google Drive 바로 저장
           </span>
         </div>
         <p class="text-xs text-slate-600">
-          새 Google Drive 폴더의 <strong>공유 링크(URL)</strong> 또는 <strong>폴더 ID</strong>를 입력하면 폴더 ID만 추출하여 즉시 사진 저장 위치가 변경됩니다.
+          비워 두면 별도 폴더 지정 없이 <strong>내 Google Drive</strong>로 바로 저장됩니다. 특정 폴더로 지정하려면 폴더 링크 또는 ID를 입력하세요.
         </p>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="driveFolderInput" type="text" placeholder="예: https://drive.google.com/drive/folders/1AbCdEf... 또는 폴더 ID 직접 입력"
+          <input id="driveFolderInput" type="text" placeholder="비워 두면 내 드라이브 바로 저장 · 특정 폴더 링크/ID 입력 가능"
             class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
           <button type="button" onclick="saveDriveFolderSetting()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shrink-0">
-            폴더 저장/변경
+            저장 방식 적용
           </button>
         </div>
       </div>
@@ -502,14 +500,14 @@
         <div id="sheetImportStatus" class="text-xs text-slate-500"></div>
       </div>
 
-      <!-- 시트/웹페이지(.html) 파일 업로드 등록 (삽입 이미지 추출 지원) -->
+      <!-- 웹페이지(.html) 파일 업로드 등록 -->
       <div class="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-extrabold text-indigo-950">🌐 웹페이지(.html, .htm) 파일 업로드 일괄 등록</h3>
           <span class="text-[11px] text-indigo-700 font-semibold">HTML 내 이미지(data:image / 링크) 자동 추출</span>
         </div>
         <p class="text-xs text-slate-600">
-          구글 시트에서 <strong>파일 → 다운로드 → 웹페이지(.html)</strong>로 내려받은 파일(또는 압축 해제한 <code>.html</code> 파일)을 선택하면 표 행과 함께 포함된 이미지까지 읽어서 등록합니다.
+          구글 시트에서 <strong>파일 → 다운로드 → 웹페이지(.html)</strong>로 내려받은 파일을 선택하면 표 행과 함께 포함된 이미지까지 읽어서 등록합니다.
         </p>
         <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
           <input id="htmlFileInput" type="file" accept=".html,.htm,text/html"
@@ -566,7 +564,7 @@
               <span>📷 사진 촬영 / 선택</span>
               <input id="adminPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'admin')" />
             </label>
-            <span id="adminPhotoStatus" class="text-xs text-slate-500">자동 압축 후 지정된 Google Drive 폴더에 저장됩니다.</span>
+            <span id="adminPhotoStatus" class="text-xs text-slate-500">자동 압축 후 내 Google Drive에 저장됩니다.</span>
           </div>
           <div id="adminPhotoPreviewWrap" class="hidden relative w-40 h-40 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 mt-2">
             <img id="adminPhotoPreview" src="" alt="관리자 사진 미리보기" class="w-full h-full object-cover" />
@@ -683,14 +681,8 @@
 
       <!-- 대기 중 목록 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <h3 class="text-sm sm:text-base font-extrabold text-amber-800">⏳ 습득물 신고 접수 대기 목록 (<span id="adminPendingCount">0</span>)</h3>
+        <h3 class="text-sm sm:text-base font-extrabold text-amber-800">⏳ 신고 접수 대기 목록 (<span id="adminPendingCount">0</span>)</h3>
         <div id="adminPendingList" class="space-y-2.5"></div>
-      </div>
-
-      <!-- 분실물 신고 승인 대기 & 관리 목록 -->
-      <div class="bg-white border border-amber-200 rounded-2xl p-5 shadow-sm space-y-3">
-        <h3 class="text-sm sm:text-base font-extrabold text-amber-900">🔎 분실물 신고 접수·승인 관리 (<span id="adminLostClaimsCount">0</span>)</h3>
-        <div id="adminLostClaimsList" class="space-y-2.5"></div>
       </div>
 
       <!-- 보관 중 관리 목록 -->
@@ -768,6 +760,34 @@
       </div>
     </section>
   </main>
+
+  <!-- '찾았어요 (학생안전부 전달)' 안내 모달 -->
+  <div id="foundNoticeModal" onclick="closeFoundNoticeModal()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-amber-200">
+      <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-600 text-white text-xs font-extrabold">학생안전부 전달 안내</span>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">찾았어요! 전달 방법</h3>
+        </div>
+        <button type="button" onclick="closeFoundNoticeModal()" class="text-slate-500 hover:text-slate-800 font-bold text-sm">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <p id="foundNoticeItemSummary" class="font-extrabold text-slate-900 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+        <p>
+          친구의 분실물을 발견하셨다면 물건을 훼손하지 말고 <strong>학생안전부실</strong>(또는 학생안전부실 앞 임시 보관함)로 직접 전달해 주세요.
+        </p>
+        <p class="text-xs text-slate-600">
+          • 전달 시 발견 장소와 시간을 함께 알려주시면 주인을 찾는 데 큰 도움이 됩니다.<br />
+          • 금전·귀중품·전자기기는 지체 없이 학생안전부실에 직접 인계해 주세요.
+        </p>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeFoundNoticeModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold">
+          확인했습니다
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- 관리자 습득물 상세/수정 모달 -->
   <div id="adminEditModal" onclick="closeAdminEditModal()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
@@ -917,7 +937,6 @@
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const APPS_SCRIPT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbzA6Qhuh9L4UQGIf6H8LcioDtvsFKTVImlWlH8TGPtN0vnhsEkiVZShqrqQoDw3GVYo0w/exec";
-    const DEFAULT_DRIVE_FOLDER_ID = "1Q2TboiTEMDjaZt_eNi8rYcoaykonqsJ1";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBNsVateKgPuHcgL_U83mPvz3ViIbtAfpw",
@@ -931,191 +950,16 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const itemsCol = collection(db, "lostItems");
-    const lostClaimsCol = collection(db, "lostClaims");
     const counterDocRef = doc(db, "meta", "itemCounter");
     const settingsDocRef = doc(db, "meta", "appSettings");
 
-    const LOCAL_LOST_CLAIMS_KEY = "hdl_lost_claims_local_v1";
-
     let allItems = [];
-    let lostClaims = [];
     let selectedStoredIds = new Set();
-    let activeDriveFolderId = DEFAULT_DRIVE_FOLDER_ID;
+    let activeDriveFolderId = "";
     let configuredAdminPinHash = "";
     let selectedPublicCategory = "전체";
     let selectedAdminStoredCategory = "전체";
     let selectedAdminStatusFilter = "보관중";
-    let selectedReportCategory = "교복·체육복";
-    let quickSelection = { item: "", brand: "", size: "" };
-    let selectedLostPhotoType = "물품 사진";
-    let lostClaimPhotoObj = { dataUrl: "", url: "", label: "" };
-    let photoState = {
-      report: { dataUrl: "", fileName: "" },
-      admin: { dataUrl: "", fileName: "" }
-    };
-
-    const ADMIN_SESSION_KEY = "hdl_lost_found_admin_authed_v1";
-    let isAdminLoggedIn = sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
-    let settingsLoaded = false;
-    let resolveSettingsLoaded;
-    const settingsLoadedPromise = new Promise((resolve) => {
-      resolveSettingsLoaded = resolve;
-    });
-
-    if (isAdminLoggedIn) {
-      const lockEl = document.getElementById("adminLockIcon");
-      if (lockEl) lockEl.textContent = "🔓";
-    }
-
-    const FORBIDDEN_PATTERNS = [
-      /보상/g, /사례금/g, /현상금/g, /상금/g, /사례/g, /용돈/g, /만원/g, /천원/g, /기프티콘/g,
-      /훔쳐/g, /도둑/g, /절도/g, /범인/g, /용의자/g, /의심/g, /범행/g, /가져갔을/g, /빼돌/g, /나쁜\s*놈/g, /양아치/g
-    ];
-
-    function sanitizeNeutralText(rawText) {
-      let text = String(rawText || "");
-      let changed = false;
-      for (const pat of FORBIDDEN_PATTERNS) {
-        if (pat.test(text)) {
-          changed = true;
-          text = text.replace(pat, "");
-        }
-      }
-      text = text.replace(/\s{2,}/g, " ").trim();
-      return { text, changed };
-    }
-
-    window.sanitizeNeutralField = function(inputEl) {
-      if (!inputEl) return;
-      const { text, changed } = sanitizeNeutralText(inputEl.value);
-      if (changed) {
-        inputEl.value = text;
-        const fb = document.getElementById("lostSanitizeFeedback");
-        if (fb) {
-          fb.textContent = "보상 관련 표현이나 의심·비난 표현은 입력되지 않도록 자동 정리했습니다. 분실물 정보만 작성해 주세요.";
-          fb.classList.remove("hidden");
-        }
-      }
-    };
-
-    function seedSampleLostClaimsIfEmpty() {
-      try {
-        const raw = localStorage.getItem(LOCAL_LOST_CLAIMS_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            lostClaims = parsed;
-            return;
-          }
-        }
-      } catch (_) {}
-
-      lostClaims = [
-        {
-          id: "sample_claim_1",
-          category: "학용품·잡화",
-          itemName: "회색 지퍼 필통",
-          whenText: "오늘 2교시 끝난 직후",
-          whereText: "본관 1층 계단 옆 정수기 근처",
-          memo: "지퍼 손잡이에 파란색 끈 달려 있음, 안에 샤프 2자루",
-          photoType: "물품 사진",
-          photoUrl: "https://placehold.co/600x400/e2e8f0/1e293b?text=Gray+Pencil+Case",
-          status: "승인됨",
-          foundNotified: false,
-          createdAtMs: Date.now() - 3600 * 1000 * 4
-        },
-        {
-          id: "sample_claim_2",
-          category: "교복·체육복",
-          itemName: "하복 체육복 반팔티 95",
-          whenText: "어제 체육수업 후",
-          whereText: "체육관 측면 벤치",
-          memo: "목 안쪽 사이즈 95 표기, 별도 무늬 없음",
-          photoType: "잃어버린 장소 사진",
-          photoUrl: "https://placehold.co/600x400/dcfce7/14532d?text=Gym+Bench+Area",
-          status: "승인됨",
-          foundNotified: false,
-          createdAtMs: Date.now() - 3600 * 1000 * 20
-        },
-        {
-          id: "sample_claim_3",
-          category: "전자기기·귀중품",
-          itemName: "무선 이어폰 흰색 케이스",
-          whenText: "오늘 급식시간 이후",
-          whereText: "급식실 출입구 신발장 위",
-          memo: "흰색 민무늬 케이스",
-          photoType: "물품 사진",
-          photoUrl: "https://placehold.co/600x400/dbeafe/1e3a8a?text=White+Earbuds+Case",
-          status: "승인대기",
-          foundNotified: false,
-          createdAtMs: Date.now() - 3600 * 1000 * 1
-        }
-      ];
-      saveLostClaimsToStorage();
-    }
-
-    function saveLostClaimsToStorage() {
-      try {
-        localStorage.setItem(LOCAL_LOST_CLAIMS_KEY, JSON.stringify(lostClaims));
-      } catch (_) {}
-    }
-
-    function extractFolderIdFromInput(raw) {
-      const trimmed = String(raw || "").trim();
-      if (!trimmed) return "";
-      const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
-      if (match && match[1]) return match[1].split(/[?&#/]/)[0];
-      const dMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (dMatch && dMatch[1]) return dMatch[1].split(/[?&#/]/)[0];
-      const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (idParamMatch && idParamMatch[1]) return idParamMatch[1].split(/[?&#/]/)[0];
-      return trimmed.split(/[?&#/]/)[0];
-    }
-
-    async function hashPin(pinText) {
-      const encoder = new TextEncoder();
-      const data = encoder.encode("hdl_lost_found_pin::" + String(pinText || "").trim());
-      const digest = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    onSnapshot(settingsDocRef, (snap) => {
-      const data = snap.exists() ? snap.data() : {};
-      configuredAdminPinHash = data.adminPinHash || "";
-      settingsLoaded = true;
-      if (resolveSettingsLoaded) resolveSettingsLoaded();
-
-      const extracted = extractFolderIdFromInput(data.driveFolderId || "");
-      if (extracted) {
-        activeDriveFolderId = extracted;
-        document.getElementById("driveFolderInput").value = activeDriveFolderId;
-        document.getElementById("currentFolderBadge").textContent =
-          `현재 폴더 ID: ${activeDriveFolderId.slice(0, 8)}...${activeDriveFolderId.slice(-4)}`;
-      } else {
-        activeDriveFolderId = DEFAULT_DRIVE_FOLDER_ID;
-        document.getElementById("driveFolderInput").value = activeDriveFolderId;
-        document.getElementById("currentFolderBadge").textContent =
-          `현재 폴더 ID: ${activeDriveFolderId.slice(0, 8)}...${activeDriveFolderId.slice(-4)}`;
-      }
-    });
-
-    window.saveDriveFolderSetting = async function() {
-      const rawVal = document.getElementById("driveFolderInput").value;
-      const folderId = extractFolderIdFromInput(rawVal) || DEFAULT_DRIVE_FOLDER_ID;
-      document.getElementById("driveFolderInput").value = folderId;
-      activeDriveFolderId = folderId;
-
-      try {
-        await setDoc(settingsDocRef, {
-          driveFolderId: folderId,
-          updatedAtMs: Date.now()
-        }, { merge: true });
-        alert(`Google Drive 저장 폴더 ID가 저장되었습니다.
-(폴더 ID: ${folderId})`);
-      } catch (err) {
-        alert("폴더 설정 저장 실패: " + err.message);
-      }
-    };
 
     function normalizeFilterToken(v) {
       return String(v || "").replace(/\s+/g, "").trim().toLowerCase();
@@ -1131,6 +975,329 @@
       if (st.includes("반환") || memoTxt.includes("반환")) return "반환";
       return "보관중";
     }
+
+    let selectedReportCategory = "교복·체육복";
+    let quickSelection = { item: "", brand: "", size: "" };
+    let photoState = {
+      report: { dataUrl: "", fileName: "" },
+      admin: { dataUrl: "", fileName: "" }
+    };
+    let lostPhotoState = {
+      photoType: "물품 사진",
+      urlOrData: "",
+      fileName: ""
+    };
+
+    function filterNeutralityAndRewardText(rawText) {
+      let text = String(rawText || "");
+      const reasons = [];
+
+      const rewardPatterns = [
+        /보상(?:금|해드려요|드립니다|할게요)?\s*[:：]?\s*[^\n,.!?]*/gi,
+        /사례(?:금|해드려요|드립니다|할게요)?\s*[:：]?\s*[^\n,.!?]*/gi,
+        /현상금\s*[:：]?\s*[^\n,.!?]*/gi,
+        /기프티콘[^\n,.!?]*/gi,
+        /문화상품권[^\n,.!?]*/gi,
+        /(?:만원|천원|백원|원)\s*(?:드릴게요|드립니다|줄게요|줍니다|보상|사례)/gi,
+        /용돈\s*(?:드릴게요|드립니다|줄게요)/gi
+      ];
+
+      for (const pat of rewardPatterns) {
+        if (pat.test(text)) {
+          reasons.push("금전·보상 유도 표현 자동 제거");
+          text = text.replace(pat, "");
+        }
+      }
+
+      const accusationPatterns = [
+        /[가-힣]{2,4}(?:이|가)\s*(?:훔쳐|가져갔|훔쳤|빼돌렸|숨겼|도둑)[^\n,.!?]*/g,
+        /(?:범인|도둑|훔쳐간\s*사람|가져간\s*놈|가져간\s*애)\s*(?:같다|아닐까|일듯|이지|네|야)?[^\n,.!?]*/g,
+        /(?:의심된다|의심스럽다|범인인\s*것\s*같다|비난|쓰레기|양아치)[^\n,.!?]*/g
+      ];
+
+      for (const pat of accusationPatterns) {
+        if (pat.test(text)) {
+          reasons.push("특정인 의심·비난 표현 자동 제거");
+          text = text.replace(pat, "");
+        }
+      }
+
+      text = text.replace(/\s{2,}/g, " ").trim();
+      return {
+        cleanedText: text,
+        changed: reasons.length > 0,
+        notice: reasons.length > 0 ? `중립성·보상 표현 필터 적용: ${Array.from(new Set(reasons)).join(", ")}` : ""
+      };
+    }
+
+    function buildSampleSvgDataUrl(label, bgHex, accentHex) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" rx="24" fill="${bgHex}"/><circle cx="300" cy="165" r="68" fill="${accentHex}" opacity="0.18"/><text x="300" y="182" text-anchor="middle" font-family="sans-serif" font-size="56" fill="${accentHex}">🔎</text><text x="300" y="260" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#1e293b">${label}</text><text x="300" y="294" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#64748b">참고 이미지 (실제 물품·장소와 다를 수 있음)</text></svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    window.selectLostSampleImage = function(categoryKey) {
+      const map = {
+        "교복·체육복": buildSampleSvgDataUrl("교복·체육복 참고", "#eff6ff", "#1d4ed8"),
+        "사복·외투": buildSampleSvgDataUrl("사복·외투 참고", "#f0fdf4", "#15803d"),
+        "전자기기·귀중품": buildSampleSvgDataUrl("전자기기·귀중품 참고", "#fefce8", "#a16207"),
+        "학용품·잡화": buildSampleSvgDataUrl("학용품·잡화 참고", "#fdf2f8", "#be185d")
+      };
+      const chosen = map[categoryKey] || buildSampleSvgDataUrl("분실물 참고", "#f1f5f9", "#334155");
+      lostPhotoState.urlOrData = chosen;
+      lostPhotoState.fileName = "sample_" + Date.now() + ".svg";
+      document.getElementById("lostPhotoUrlInput").value = "";
+      document.getElementById("lostPhotoStatus").textContent = `${lostPhotoState.photoType} (${categoryKey} 참고 이미지 선택됨)`;
+      document.getElementById("lostPhotoNotice").classList.remove("hidden");
+      const wrap = document.getElementById("lostPhotoPreviewWrap");
+      document.getElementById("lostPhotoPreview").src = chosen;
+      wrap.classList.remove("hidden");
+    };
+
+    window.applyLostPhotoUrl = function() {
+      const rawUrl = (document.getElementById("lostPhotoUrlInput").value || "").trim();
+      if (!rawUrl) {
+        alert("이미지 URL을 입력해 주세요.");
+        return;
+      }
+      const converted = toThumbnailUrl(rawUrl);
+      lostPhotoState.urlOrData = converted;
+      lostPhotoState.fileName = "";
+      document.getElementById("lostPhotoStatus").textContent = `${lostPhotoState.photoType} URL 적용됨`;
+      document.getElementById("lostPhotoNotice").classList.remove("hidden");
+      const wrap = document.getElementById("lostPhotoPreviewWrap");
+      document.getElementById("lostPhotoPreview").src = converted;
+      wrap.classList.remove("hidden");
+    };
+
+    window.handleLostPhotoFile = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("lostPhotoStatus");
+      statusEl.textContent = "사진 압축 중...";
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxWidth = 800;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.72);
+          lostPhotoState.urlOrData = compressed;
+          lostPhotoState.fileName = "lost_" + Date.now() + ".jpg";
+          document.getElementById("lostPhotoUrlInput").value = "";
+          statusEl.textContent = `${lostPhotoState.photoType} 준비 완료`;
+          document.getElementById("lostPhotoNotice").classList.remove("hidden");
+          const wrap = document.getElementById("lostPhotoPreviewWrap");
+          document.getElementById("lostPhotoPreview").src = compressed;
+          wrap.classList.remove("hidden");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearLostPhoto = function() {
+      lostPhotoState.urlOrData = "";
+      lostPhotoState.fileName = "";
+      const fileInput = document.getElementById("lostPhotoFileInput");
+      if (fileInput) fileInput.value = "";
+      const urlInput = document.getElementById("lostPhotoUrlInput");
+      if (urlInput) urlInput.value = "";
+      document.getElementById("lostPhotoPreviewWrap").classList.add("hidden");
+      document.getElementById("lostPhotoNotice").classList.add("hidden");
+      document.getElementById("lostPhotoStatus").textContent = "첨부하지 않아도 등록할 수 있습니다.";
+    };
+
+    window.openFoundNoticeModal = function(itemName, locationText, whenText) {
+      const summary = [
+        itemName ? `물품: ${itemName}` : "",
+        locationText ? `장소: ${locationText}` : "",
+        whenText ? `시기: ${whenText}` : ""
+      ].filter(Boolean).join(" · ");
+      document.getElementById("foundNoticeItemSummary").textContent = summary || "분실물 정보";
+      document.getElementById("foundNoticeModal").classList.remove("hidden");
+    };
+
+    window.closeFoundNoticeModal = function() {
+      document.getElementById("foundNoticeModal").classList.add("hidden");
+    };
+
+    window.approveLostReportItem = async function(docId) {
+      try {
+        await updateDoc(doc(db, "lostItems", docId), {
+          lostReportApproved: true,
+          approvedAtMs: Date.now()
+        });
+      } catch (err) {
+        alert("분실물 신고 승인 실패: " + err.message);
+      }
+    };
+
+    window.handleLostReportSubmit = async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("lostReportSubmitBtn");
+      const rawName = document.getElementById("lostItemName").value.trim();
+      const rawWhen = document.getElementById("lostWhen").value.trim();
+      const rawWhere = document.getElementById("lostWhere").value.trim();
+      const rawMemo = document.getElementById("lostMemo").value.trim();
+      const category = document.getElementById("lostCategory").value;
+
+      const nameFilter = filterNeutralityAndRewardText(rawName);
+      const whenFilter = filterNeutralityAndRewardText(rawWhen);
+      const whereFilter = filterNeutralityAndRewardText(rawWhere);
+      const memoFilter = filterNeutralityAndRewardText(rawMemo);
+
+      const cleanName = nameFilter.cleanedText;
+      const cleanWhen = whenFilter.cleanedText;
+      const cleanWhere = whereFilter.cleanedText;
+      const cleanMemo = memoFilter.cleanedText;
+
+      const anyFiltered = nameFilter.changed || whenFilter.changed || whereFilter.changed || memoFilter.changed;
+      const noticeEl = document.getElementById("lostFilterNotice");
+      if (anyFiltered) {
+        document.getElementById("lostItemName").value = cleanName;
+        document.getElementById("lostWhen").value = cleanWhen;
+        document.getElementById("lostWhere").value = cleanWhere;
+        document.getElementById("lostMemo").value = cleanMemo;
+        noticeEl.textContent = memoFilter.notice || nameFilter.notice || whenFilter.notice || whereFilter.notice || "중립성·보상 표현 필터가 적용되었습니다.";
+        noticeEl.classList.remove("hidden");
+      } else {
+        noticeEl.classList.add("hidden");
+      }
+
+      if (!cleanName || !cleanWhen || !cleanWhere) {
+        alert("무엇을 · 언제 · 어디서 잃어버렸는지 모두 입력해 주세요.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "접수 중...";
+
+      try {
+        let photoUrl = "";
+        if (lostPhotoState.urlOrData) {
+          if (lostPhotoState.urlOrData.startsWith("data:image/jpeg") && lostPhotoState.fileName) {
+            photoUrl = await uploadToGoogleDrive({
+              dataUrl: lostPhotoState.urlOrData,
+              fileName: lostPhotoState.fileName
+            });
+          } else {
+            photoUrl = lostPhotoState.urlOrData;
+          }
+        }
+
+        const combinedMemo = [
+          `분실시기: ${cleanWhen}`,
+          photoUrl ? `사진유형: ${lostPhotoState.photoType}` : "",
+          cleanMemo
+        ].filter(Boolean).join(" / ");
+
+        await addDoc(itemsCol, {
+          itemNumber: null,
+          postType: "lostReport",
+          lostReportApproved: false,
+          lostWhen: cleanWhen,
+          lostPhotoType: lostPhotoState.photoType,
+          category,
+          itemName: cleanName,
+          location: cleanWhere,
+          hasName: "없음",
+          memo: combinedMemo,
+          photoUrl,
+          status: "대기중",
+          createdAtMs: Date.now(),
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById("lostReportForm").reset();
+        clearLostPhoto();
+        alert("분실물 신고가 접수되었습니다! 관리자 승인 후 분실물 찾기 게시판에 게시됩니다.");
+        switchMainView("public");
+      } catch (err) {
+        alert("분실물 신고 접수 실패: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "분실물 신고 접수하기";
+      }
+    };
+
+    const ADMIN_SESSION_KEY = "hdl_lost_found_admin_authed_v1";
+    let isAdminLoggedIn = sessionStorage.getItem(ADMIN_SESSION_KEY) === "true";
+    let settingsLoaded = false;
+    let resolveSettingsLoaded;
+    const settingsLoadedPromise = new Promise((resolve) => {
+      resolveSettingsLoaded = resolve;
+    });
+
+    if (isAdminLoggedIn) {
+      const lockEl = document.getElementById("adminLockIcon");
+      if (lockEl) lockEl.textContent = "🔓";
+    }
+
+    async function hashPin(pinText) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode("hdl_lost_found_pin::" + String(pinText || "").trim());
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    onSnapshot(settingsDocRef, (snap) => {
+      const data = snap.exists() ? snap.data() : {};
+      configuredAdminPinHash = data.adminPinHash || "";
+      settingsLoaded = true;
+      if (resolveSettingsLoaded) resolveSettingsLoaded();
+
+      if (data.driveFolderId) {
+        activeDriveFolderId = extractFolderIdFromInput(data.driveFolderId);
+        document.getElementById("driveFolderInput").value = activeDriveFolderId;
+        document.getElementById("currentFolderBadge").textContent =
+          `현재 지정 폴더: ${activeDriveFolderId.slice(0, 8)}...${activeDriveFolderId.slice(-4)}`;
+      } else {
+        activeDriveFolderId = "";
+        document.getElementById("driveFolderInput").value = "";
+        document.getElementById("currentFolderBadge").textContent = "현재: 내 Google Drive 바로 저장";
+      }
+    });
+
+    function extractFolderIdFromInput(raw) {
+      const trimmed = String(raw || "").trim();
+      if (!trimmed) return "";
+      const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) return match[1].split(/[?&#/]/)[0];
+      const dMatch = trimmed.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (dMatch && dMatch[1]) return dMatch[1].split(/[?&#/]/)[0];
+      const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idParamMatch && idParamMatch[1]) return idParamMatch[1].split(/[?&#/]/)[0];
+      return trimmed.split(/[?&#/]/)[0];
+    }
+
+    window.saveDriveFolderSetting = async function() {
+      const rawVal = document.getElementById("driveFolderInput").value;
+      const folderId = extractFolderIdFromInput(rawVal);
+
+      try {
+        await setDoc(settingsDocRef, {
+          driveFolderId: folderId,
+          updatedAtMs: Date.now()
+        }, { merge: true });
+        activeDriveFolderId = folderId;
+        document.getElementById("driveFolderInput").value = folderId;
+        alert(folderId
+          ? `특정 Google Drive 폴더로 저장하도록 설정되었습니다.`
+          : "별도 폴더 지정 없이 내 Google Drive로 바로 저장하도록 설정되었습니다.");
+      } catch (err) {
+        alert("저장 설정 실패: " + err.message);
+      }
+    };
 
     function toThumbnailUrl(link) {
       const raw = String(link || "").trim();
@@ -1174,10 +1341,7 @@
 
     function normalizeCellText(val) {
       return String(val ?? "")
-        .replace(/
-|
-|
-/g, " / ")
+        .replace(/\r\n|\r|\n/g, " / ")
         .replace(/\s+\/\s+/g, " / ")
         .replace(/\s+/g, " ")
         .trim();
@@ -1193,6 +1357,7 @@
       for (let i = 0; i < text.length; i++) {
         const ch = text[i];
         const next = text[i + 1];
+
         if (inQuotes) {
           if (ch === '"' && next === '"') {
             field += '"';
@@ -1203,21 +1368,33 @@
             field += ch;
           }
         } else {
-          if (ch === '"') inQuotes = true;
-          else if (ch === "	") { row.push(normalizeCellText(field)); field = ""; }
-          else if (ch === "
-" && next === "
-") { row.push(normalizeCellText(field)); rows.push(row); row = []; field = ""; i++; }
-          else if (ch === "
-" || ch === "
-") { row.push(normalizeCellText(field)); rows.push(row); row = []; field = ""; }
-          else field += ch;
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === "\t") {
+            row.push(normalizeCellText(field));
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(normalizeCellText(field));
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(normalizeCellText(field));
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
         }
       }
+
       if (field.length > 0 || row.length > 0) {
         row.push(normalizeCellText(field));
         rows.push(row);
       }
+
       return rows;
     }
 
@@ -1225,8 +1402,13 @@
       if (!Array.isArray(cellsWithMeta) || cellsWithMeta.length === 0) return cellsWithMeta;
       const texts = cellsWithMeta.map(c => c.text);
       const first = cellsWithMeta[0];
-      if (texts[0] === "" && texts.length > 2 && texts[1] === "A") return cellsWithMeta.slice(1);
-      if (first.tag === "TH" && (first.text === "" || /^\d+$/.test(first.text))) return cellsWithMeta.slice(1);
+
+      if (texts[0] === "" && texts.length > 2 && texts[1] === "A") {
+        return cellsWithMeta.slice(1);
+      }
+      if (first.tag === "TH" && (first.text === "" || /^\d+$/.test(first.text))) {
+        return cellsWithMeta.slice(1);
+      }
       if (cellsWithMeta.length >= 15 && /^\d+$/.test(first.text) && (/^\d+$/.test(cellsWithMeta[1]?.text || "") || cellsWithMeta[1]?.text === "")) {
         return cellsWithMeta.slice(1);
       }
@@ -1240,9 +1422,12 @@
       const c3 = (cols[3] || "").trim();
       const c4 = (cols[4] || "").trim();
       const c5 = (cols[5] || "").trim();
+
       if (c0 === "A" && c1 === "B") return true;
       if (["관리번호", "접수번호", "연번"].includes(c0) && ["접수일", "습득일시", "물품명"].includes(c1)) return true;
-      if (c1 === "접수일" || c2 === "습득일시" || c3 === "습득 장소" || c4 === "물품명" || c5.startsWith("특징")) return true;
+      if (c1 === "접수일" || c2 === "습득일시" || c3 === "습득 장소" || c4 === "물품명" || c5.startsWith("특징")) {
+        return true;
+      }
       return false;
     }
 
@@ -1263,12 +1448,23 @@
         const rawRow = rowsArray[i];
         const cols = Array.isArray(rawRow)
           ? rawRow.map(c => normalizeCellText(c))
-          : String(rawRow || "").split("	").map(c => normalizeCellText(c));
+          : String(rawRow || "").split("\t").map(c => normalizeCellText(c));
+
         if (isHeaderOrMetaRow(cols)) continue;
 
-        const c0 = cols[0] || "", c1 = cols[1] || "", c2 = cols[2] || "", c3 = cols[3] || "",
-              c4 = cols[4] || "", c5 = cols[5] || "", c6 = cols[6] || "", c7 = cols[7] || "",
-              c9 = cols[9] || "", c10 = cols[10] || "", c11 = cols[11] || "", c12 = cols[12] || "", c13 = cols[13] || "";
+        const c0 = cols[0] || "";
+        const c1 = cols[1] || "";
+        const c2 = cols[2] || "";
+        const c3 = cols[3] || "";
+        const c4 = cols[4] || "";
+        const c5 = cols[5] || "";
+        const c6 = cols[6] || "";
+        const c7 = cols[7] || "";
+        const c9 = cols[9] || "";
+        const c10 = cols[10] || "";
+        const c11 = cols[11] || "";
+        const c12 = cols[12] || "";
+        const c13 = cols[13] || "";
 
         if (!c4 && !c3) continue;
 
@@ -1280,9 +1476,13 @@
         const returnedFlag = c9.toLowerCase();
         const returnDateText = c10;
         let status = "보관중";
-        if (returnedFlag.includes("폐기") || returnDateText.includes("폐기") || c11.includes("폐기")) status = "폐기완료";
-        else if (returnedFlag.includes("나눔") || returnDateText.includes("나눔") || c11.includes("나눔")) status = "나눔완료";
-        else if (returnedFlag === "o" || returnDateText !== "") status = "반환완료";
+        if (returnedFlag.includes("폐기") || returnDateText.includes("폐기") || c11.includes("폐기")) {
+          status = "폐기완료";
+        } else if (returnedFlag.includes("나눔") || returnDateText.includes("나눔") || c11.includes("나눔")) {
+          status = "나눔완료";
+        } else if (returnedFlag === "o" || returnDateText !== "") {
+          status = "반환완료";
+        }
 
         const itemName = c4 || "미기재 물품";
         const memoParts = [
@@ -1299,7 +1499,9 @@
         const createdAtMs = parsedCreatedMs ?? (existingItem?.createdAtMs || Date.now());
         const photoUrl = c13.startsWith("data:image/") ? c13 : toThumbnailUrl(c13);
 
-        if (statusEl) statusEl.textContent = `실제 행 등록 중... (${importedCount + 1}건 처리)`;
+        if (statusEl) {
+          statusEl.textContent = `실제 행 등록 중... (${importedCount + 1}건 처리)`;
+        }
 
         const payload = {
           itemNumber,
@@ -1318,7 +1520,10 @@
         if (existingItem && existingItem.id) {
           await updateDoc(doc(db, "lostItems", existingItem.id), payload);
         } else {
-          await addDoc(itemsCol, { ...payload, createdAt: serverTimestamp() });
+          await addDoc(itemsCol, {
+            ...payload,
+            createdAt: serverTimestamp()
+          });
         }
         importedCount++;
       }
@@ -1331,16 +1536,22 @@
 
     window.handleImportFromSheetUrl = async function() {
       const sheetUrl = document.getElementById("sheetUrlInput").value.trim();
-      if (!sheetUrl) { alert("구글 시트 링크를 입력해 주세요."); return; }
+      if (!sheetUrl) {
+        alert("구글 시트 링크를 입력해 주세요.");
+        return;
+      }
       const btn = document.getElementById("sheetImportBtn");
       const statusEl = document.getElementById("sheetImportStatus");
       btn.disabled = true;
       statusEl.textContent = "구글 시트에서 실제 행을 불러오는 중...";
+
       try {
         const sep = APPS_SCRIPT_UPLOAD_URL.includes("?") ? "&" : "?";
         const res = await fetch(`${APPS_SCRIPT_UPLOAD_URL}${sep}action=importSheet&sheetUrl=${encodeURIComponent(sheetUrl)}`);
         const data = await res.json();
-        if (!data.success || !Array.isArray(data.rows)) throw new Error(data.error || "시트 데이터를 불러오지 못했습니다.");
+        if (!data.success || !Array.isArray(data.rows)) {
+          throw new Error(data.error || "시트 데이터를 불러오지 못했습니다.");
+        }
         const { importedCount, maxNum } = await importRowsArray(data.rows, statusEl);
         statusEl.textContent = `완료: 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
         alert(`실제 시트 행 ${importedCount}건만 정확히 등록되었습니다.`);
@@ -1370,29 +1581,41 @@
       const doc = parser.parseFromString(htmlText, "text/html");
       const tables = Array.from(doc.querySelectorAll("table"));
       if (tables.length === 0) return [];
+
       tables.sort((a, b) => b.querySelectorAll("tr").length - a.querySelectorAll("tr").length);
       const targetTable = tables[0];
       const trList = Array.from(targetTable.querySelectorAll("tr"));
+
       const parsed = [];
       for (const tr of trList) {
         const rawCells = Array.from(tr.children).filter(el => el.tagName === "TD" || el.tagName === "TH");
         if (rawCells.length === 0) continue;
+
         let cellsWithMeta = rawCells.map(cell => ({
           tag: cell.tagName,
           text: normalizeCellText(cell.innerText || cell.textContent || ""),
           img: extractImageSrcFromCell(cell)
         }));
+
         cellsWithMeta = stripLeadingSheetIndexColumn(cellsWithMeta);
         const rowCells = cellsWithMeta.map(c => c.text);
+
         let foundImg = "";
         for (const c of cellsWithMeta) {
-          if (c.img) { foundImg = c.img; break; }
+          if (c.img) {
+            foundImg = c.img;
+            break;
+          }
         }
         if (foundImg) {
           while (rowCells.length < 14) rowCells.push("");
-          if (!rowCells[13]) rowCells[13] = foundImg;
+          if (!rowCells[13]) {
+            rowCells[13] = foundImg;
+          }
         }
-        if (rowCells.some(c => c.length > 0)) parsed.push(rowCells);
+        if (rowCells.some(c => c.length > 0)) {
+          parsed.push(rowCells);
+        }
       }
       return parsed;
     }
@@ -1400,12 +1623,17 @@
     window.handleHtmlFileUpload = async function(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+
       const statusEl = document.getElementById("htmlFileStatus");
       statusEl.textContent = `"${file.name}" HTML 파일 분석 중...`;
+
       try {
         const htmlText = await file.text();
         const parsedRows = parseHtmlTableRowsAndImages(htmlText);
-        if (parsedRows.length === 0) throw new Error("HTML 파일에서 표(table) 데이터를 찾지 못했습니다.");
+        if (parsedRows.length === 0) {
+          throw new Error("HTML 파일에서 표(table) 데이터를 찾지 못했습니다.");
+        }
+
         statusEl.textContent = `표 ${parsedRows.length}행 확인 · 실제 항목 및 이미지 등록 중...`;
         const { importedCount, maxNum } = await importRowsArray(parsedRows, statusEl);
         statusEl.textContent = `완료: "${file.name}"에서 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
@@ -1421,27 +1649,39 @@
     window.handleSheetFileUpload = async function(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+
       const statusEl = document.getElementById("sheetFileStatus");
       statusEl.textContent = `"${file.name}" 파일 읽는 중...`;
+
       try {
         let rows = [];
         const lowerName = file.name.toLowerCase();
+
         if (lowerName.endsWith(".csv")) {
           const text = await file.text();
           const wb = XLSX.read(text, { type: "string", raw: false });
           const firstSheetName = wb.SheetNames.includes("원본") ? "원본" : wb.SheetNames[0];
-          rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheetName], { header: 1, raw: false, defval: "" });
+          const ws = wb.Sheets[firstSheetName];
+          rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
         } else {
-          if (typeof XLSX === "undefined") throw new Error("엑셀 파서를 불러오지 못했습니다.");
+          if (typeof XLSX === "undefined") {
+            throw new Error("엑셀 파서를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
+          }
           const buffer = await file.arrayBuffer();
           const wb = XLSX.read(buffer, { type: "array", raw: false });
           const firstSheetName = wb.SheetNames.includes("원본") ? "원본" : wb.SheetNames[0];
-          rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheetName], { header: 1, raw: false, defval: "" });
+          const ws = wb.Sheets[firstSheetName];
+          rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
         }
+
         const cleanRows = rows
           .map(r => Array.isArray(r) ? r.map(c => normalizeCellText(c)) : [])
           .filter(r => r.some(cell => cell.length > 0));
-        if (cleanRows.length === 0) throw new Error("파일에서 읽을 수 있는 데이터 행이 없습니다.");
+
+        if (cleanRows.length === 0) {
+          throw new Error("파일에서 읽을 수 있는 데이터 행이 없습니다.");
+        }
+
         statusEl.textContent = `총 ${cleanRows.length}행 확인 · 실제 항목 등록 중...`;
         const { importedCount, maxNum } = await importRowsArray(cleanRows, statusEl);
         statusEl.textContent = `완료: "${file.name}"에서 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
@@ -1456,7 +1696,10 @@
 
     window.handleBulkImportSheetRows = async function() {
       const rawText = document.getElementById("bulkPasteInput").value.trim();
-      if (!rawText) { alert("붙여넣을 행 데이터가 없습니다."); return; }
+      if (!rawText) {
+        alert("붙여넣을 행 데이터가 없습니다.");
+        return;
+      }
       const btn = document.getElementById("bulkImportBtn");
       const statusEl = document.getElementById("bulkImportStatus");
       const parsedRows = parseDelimitedRows(rawText).filter(r => r.some(cell => cell.length > 0));
@@ -1489,20 +1732,22 @@
         const createdMs = item.createdAtMs || 0;
         const isReturned = item.status === "반환완료";
         const isDisposed = item.status === "폐기완료";
+        const isShared = item.status === "나눔완료";
         const memoParts = [item.memo || "", item.category ? `[분류:${item.category}]` : ""].filter(Boolean);
+
         return {
           "접수번호": item.itemNumber ?? "",
           "접수일": createdMs ? formatKoreanDateTime(createdMs).slice(0, 10) : "",
           "습득일시": createdMs ? formatKoreanDateTime(createdMs) : "",
-          "습득 장소": item.location || "",
           "물품명": item.itemName || "",
+          "습득 장소": item.location || "",
           "특징(색상·브랜드·이름기재 등)": memoParts.join(" "),
-          "습득자": "",
+          "습득자": item.finder || "",
           "보관 장소": "학생안전부",
           "공지 여부": item.status === "보관중" ? "o" : "",
-          "반환 여부": isDisposed ? "폐기" : (isReturned ? "o" : ""),
-          "반환일": isDisposed ? "폐기" : (isReturned && item.returnedAtMs ? formatKoreanDateTime(item.returnedAtMs).slice(0, 10) : ""),
-          "수령자": isReturned ? "수령완료" : "",
+          "반환 여부": isDisposed ? "폐기" : (isShared ? "나눔" : (isReturned ? "o" : "")),
+          "반환일": isDisposed ? "폐기" : (isShared ? "나눔" : (isReturned && item.returnedAtMs ? formatKoreanDateTime(item.returnedAtMs).slice(0, 10) : "")),
+          "수령자": item.recipient || (isReturned ? "수령완료" : (isShared ? "나눔완료" : "")),
           "비고": item.status || "",
           "구글드라이브 사진링크": item.photoUrl || ""
         };
@@ -1510,26 +1755,37 @@
     }
 
     window.exportLedgerToExcel = function() {
-      if (typeof XLSX === "undefined") { alert("엑셀 생성 라이브러리를 불러오는 중입니다."); return; }
-      if (allItems.length === 0) { alert("다운로드할 분실물 기록이 없습니다."); return; }
+      if (typeof XLSX === "undefined") {
+        alert("엑셀 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
+        return;
+      }
+      if (allItems.length === 0) {
+        alert("다운로드할 분실물 기록이 없습니다.");
+        return;
+      }
+
       const sortedAll = [...allItems].sort((a, b) => (a.itemNumber || 999999) - (b.itemNumber || 999999));
       const storedOnly = sortedAll.filter(i => i.status === "보관중");
-      const closedOnly = sortedAll.filter(i => i.status === "반환완료" || i.status === "폐기완료");
+      const closedOnly = sortedAll.filter(i => i.status === "반환완료" || i.status === "폐기완료" || i.status === "나눔완료");
+
       const wb = XLSX.utils.book_new();
       const wsAll = XLSX.utils.json_to_sheet(mapItemsToLedgerRows(sortedAll));
       const wsStored = XLSX.utils.json_to_sheet(mapItemsToLedgerRows(storedOnly));
       const wsClosed = XLSX.utils.json_to_sheet(mapItemsToLedgerRows(closedOnly));
+
       const colWidths = [
-        { wch: 10 }, { wch: 13 }, { wch: 17 }, { wch: 20 }, { wch: 24 },
+        { wch: 10 }, { wch: 13 }, { wch: 17 }, { wch: 24 }, { wch: 20 },
         { wch: 28 }, { wch: 16 }, { wch: 13 }, { wch: 10 }, { wch: 10 },
         { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 42 }
       ];
       wsAll["!cols"] = colWidths;
       wsStored["!cols"] = colWidths;
       wsClosed["!cols"] = colWidths;
+
       XLSX.utils.book_append_sheet(wb, wsAll, "원본");
       XLSX.utils.book_append_sheet(wb, wsStored, "보관중");
       XLSX.utils.book_append_sheet(wb, wsClosed, "반환_폐기완료");
+
       const today = new Date().toISOString().slice(0, 10);
       XLSX.writeFile(wb, `2026_학생안전부_분실물_관리_대장_${today}.xlsx`);
     };
@@ -1537,34 +1793,27 @@
     window.switchMainView = function(viewName) {
       document.getElementById("viewPublic").classList.toggle("hidden", viewName !== "public");
       document.getElementById("viewReport").classList.toggle("hidden", viewName !== "report");
-      document.getElementById("viewLostClaim").classList.toggle("hidden", viewName !== "lostClaim");
+      document.getElementById("viewLostReport").classList.toggle("hidden", viewName !== "lostReport");
       document.getElementById("viewAdmin").classList.toggle("hidden", viewName !== "admin");
-
       if (viewName === "public") {
         const searchEl = document.getElementById("publicSearchInput");
-        if (searchEl && searchEl.value) searchEl.value = "";
-        renderPublicFeed();
-      }
-      if (viewName === "lostClaim") {
-        renderLostClaimsPublic();
-      }
-      if (viewName === "admin") {
-        renderAdminLists();
-        renderAdminLostClaims();
+        if (searchEl && searchEl.value) {
+          searchEl.value = "";
+          renderPublicFeed();
+        }
       }
 
       const pubBtn = document.getElementById("navPublicBtn");
       const repBtn = document.getElementById("navReportBtn");
-      const claimBtn = document.getElementById("navLostClaimBtn");
-
+      const lostRepBtn = document.getElementById("navLostReportBtn");
       pubBtn.className = viewName === "public"
         ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm transition"
         : "px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
       repBtn.className = viewName === "report"
         ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-sm transition"
         : "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition";
-      if (claimBtn) {
-        claimBtn.className = viewName === "lostClaim"
+      if (lostRepBtn) {
+        lostRepBtn.className = viewName === "lostReport"
           ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-600 text-white shadow-sm transition"
           : "px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition";
       }
@@ -1574,26 +1823,38 @@
 
     window.handleAdminNavClick = async function() {
       if (!settingsLoaded) {
-        await Promise.race([settingsLoadedPromise, new Promise((r) => setTimeout(r, 1500))]);
+        await Promise.race([
+          settingsLoadedPromise,
+          new Promise((r) => setTimeout(r, 1500))
+        ]);
       }
+
       if (isAdminLoggedIn) {
         switchMainView("admin");
         renderAdminLists();
-        renderAdminLostClaims();
         return;
       }
+
       if (!configuredAdminPinHash) {
-        const firstPin = prompt("초기 관리자 비밀번호가 아직 설정되지 않았습니다.
-사용할 새 관리자 비밀번호를 설정해 주세요.");
+        const firstPin = prompt("초기 관리자 비밀번호가 아직 설정되지 않았습니다.\n사용할 새 관리자 비밀번호를 설정해 주세요.");
         if (firstPin === null) return;
         const cleanFirst = firstPin.trim();
-        if (!cleanFirst) { alert("비밀번호를 입력해 주세요."); return; }
+        if (!cleanFirst) {
+          alert("비밀번호를 입력해 주세요.");
+          return;
+        }
         const secondPin = prompt("비밀번호를 한 번 더 입력해 주세요.");
         if (secondPin === null) return;
-        if (cleanFirst !== secondPin.trim()) { alert("비밀번호가 서로 일치하지 않습니다."); return; }
+        if (cleanFirst !== secondPin.trim()) {
+          alert("비밀번호가 서로 일치하지 않습니다. 다시 시도해 주세요.");
+          return;
+        }
         try {
           const pinHash = await hashPin(cleanFirst);
-          await setDoc(settingsDocRef, { adminPinHash: pinHash, pinUpdatedAtMs: Date.now() }, { merge: true });
+          await setDoc(settingsDocRef, {
+            adminPinHash: pinHash,
+            pinUpdatedAtMs: Date.now()
+          }, { merge: true });
           configuredAdminPinHash = pinHash;
           isAdminLoggedIn = true;
           sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
@@ -1601,12 +1862,12 @@
           alert("관리자 비밀번호가 설정되었습니다.");
           switchMainView("admin");
           renderAdminLists();
-          renderAdminLostClaims();
         } catch (err) {
           alert("비밀번호 저장 실패: " + err.message);
         }
         return;
       }
+
       const inputPass = prompt("학생안전부 관리자 비밀번호를 입력하세요.");
       if (inputPass === null) return;
       const inputHash = await hashPin(inputPass);
@@ -1616,16 +1877,18 @@
         document.getElementById("adminLockIcon").textContent = "🔓";
         switchMainView("admin");
         renderAdminLists();
-        renderAdminLostClaims();
       } else {
         alert("비밀번호가 일치하지 않습니다.");
       }
     };
 
     window.resetAdminPin = async function() {
-      if (!confirm("저장된 관리자 비밀번호를 초기화하시겠습니까?")) return;
+      if (!confirm("저장된 관리자 비밀번호를 초기화하시겠습니까? 다음 접속 시 새 비밀번호를 다시 설정하게 됩니다.")) return;
       try {
-        await setDoc(settingsDocRef, { adminPinHash: "", pinUpdatedAtMs: Date.now() }, { merge: true });
+        await setDoc(settingsDocRef, {
+          adminPinHash: "",
+          pinUpdatedAtMs: Date.now()
+        }, { merge: true });
         configuredAdminPinHash = "";
         alert("관리자 비밀번호가 초기화되었습니다.");
       } catch (err) {
@@ -1638,11 +1901,22 @@
       const confirmEl = document.getElementById("confirmAdminPinInput");
       const nextPin = (pinEl.value || "").trim();
       const confirmPin = (confirmEl.value || "").trim();
-      if (!nextPin) { alert("새 관리자 비밀번호를 입력해 주세요."); return; }
-      if (nextPin !== confirmPin) { alert("비밀번호와 비밀번호 확인이 일치하지 않습니다."); return; }
+
+      if (!nextPin) {
+        alert("새 관리자 비밀번호를 입력해 주세요.");
+        return;
+      }
+      if (nextPin !== confirmPin) {
+        alert("비밀번호와 비밀번호 확인이 일치하지 않습니다.");
+        return;
+      }
+
       try {
         const pinHash = await hashPin(nextPin);
-        await setDoc(settingsDocRef, { adminPinHash: pinHash, pinUpdatedAtMs: Date.now() }, { merge: true });
+        await setDoc(settingsDocRef, {
+          adminPinHash: pinHash,
+          pinUpdatedAtMs: Date.now()
+        }, { merge: true });
         configuredAdminPinHash = pinHash;
         pinEl.value = "";
         confirmEl.value = "";
@@ -1662,31 +1936,42 @@
     window.handlePhotoSelected = function(event, target) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
+
       const statusEl = document.getElementById(target === "report" ? "reportPhotoStatus" : "adminPhotoStatus");
       statusEl.textContent = "사진 압축 중...";
+
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
           const maxWidth = 800;
-          let width = img.width, height = img.height;
-          if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+
           const canvas = document.createElement("canvas");
-          canvas.width = width; canvas.height = height;
-          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
           const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
           const safeName = "hdl_" + Date.now() + ".jpg";
           photoState[target] = { dataUrl: compressedDataUrl, fileName: safeName };
-
-          if (target === "report") {
-            document.getElementById("reportPhotoNotice")?.classList.remove("hidden");
-          }
 
           const previewWrap = document.getElementById(target === "report" ? "reportPhotoPreviewWrap" : "adminPhotoPreviewWrap");
           const previewImg = document.getElementById(target === "report" ? "reportPhotoPreview" : "adminPhotoPreview");
           previewImg.src = compressedDataUrl;
           previewWrap.classList.remove("hidden");
           if (target === "admin") previewWrap.classList.add("flex");
+          if (target === "report") {
+            const notice = document.getElementById("reportPhotoNotice");
+            if (notice) notice.classList.remove("hidden");
+          }
+
           const kb = Math.round((compressedDataUrl.length * 3) / 4 / 1024);
           statusEl.textContent = `준비 완료 (약 ${kb}KB)`;
         };
@@ -1699,18 +1984,20 @@
       photoState[target] = { dataUrl: "", fileName: "" };
       const inputEl = document.getElementById(target === "report" ? "reportPhotoInput" : "adminPhotoInput");
       if (inputEl) inputEl.value = "";
-      if (target === "report") {
-        document.getElementById("reportPhotoNotice")?.classList.add("hidden");
-      }
       const previewWrap = document.getElementById(target === "report" ? "reportPhotoPreviewWrap" : "adminPhotoPreviewWrap");
       previewWrap.classList.add("hidden");
       previewWrap.classList.remove("flex");
+      if (target === "report") {
+        const notice = document.getElementById("reportPhotoNotice");
+        if (notice) notice.classList.add("hidden");
+      }
       document.getElementById(target === "report" ? "reportPhotoStatus" : "adminPhotoStatus").textContent = "사진이 제거되었습니다.";
     };
 
+    // 별도 폴더를 지정하지 않으면 내 Google Drive 루트로 바로 업로드되도록 folderId를 비워 전송
     async function uploadToGoogleDrive(photoObj) {
       if (!photoObj || !photoObj.dataUrl) return "";
-      const folderId = extractFolderIdFromInput(activeDriveFolderId) || DEFAULT_DRIVE_FOLDER_ID;
+      const folderIdToSend = extractFolderIdFromInput(activeDriveFolderId || document.getElementById("driveFolderInput")?.value || "");
       const res = await fetch(APPS_SCRIPT_UPLOAD_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -1718,28 +2005,55 @@
           imageBase64: photoObj.dataUrl,
           mimeType: "image/jpeg",
           fileName: photoObj.fileName,
-          folderId
+          folderId: folderIdToSend,
+          uploadToRootIfEmpty: !folderIdToSend
         })
       });
+
       const data = await res.json();
-      if (!data.success || !data.imageUrl) throw new Error(data.error || "Google Drive 업로드 실패");
+      if (!data.success || !data.imageUrl) {
+        throw new Error(data.error || "Google Drive 업로드 실패");
+      }
       return toThumbnailUrl(data.imageUrl);
     }
 
     window.handleReportSubmit = async function(e) {
       e.preventDefault();
       const btn = document.getElementById("reportSubmitBtn");
-      const itemName = document.getElementById("reportItemName").value.trim();
-      const location = document.getElementById("reportLocation").value.trim();
+      const rawName = document.getElementById("reportItemName").value.trim();
+      const rawLocation = document.getElementById("reportLocation").value.trim();
       const hasName = document.getElementById("reportHasName").value;
-      const memo = document.getElementById("reportMemo").value.trim();
+      const rawMemo = document.getElementById("reportMemo").value.trim();
+
+      const nameFilter = filterNeutralityAndRewardText(rawName);
+      const locFilter = filterNeutralityAndRewardText(rawLocation);
+      const memoFilter = filterNeutralityAndRewardText(rawMemo);
+
+      const itemName = nameFilter.cleanedText;
+      const location = locFilter.cleanedText;
+      const memo = memoFilter.cleanedText;
+      const filterNoticeEl = document.getElementById("reportFilterNotice");
+      if (nameFilter.changed || locFilter.changed || memoFilter.changed) {
+        document.getElementById("reportItemName").value = itemName;
+        document.getElementById("reportLocation").value = location;
+        document.getElementById("reportMemo").value = memo;
+        if (filterNoticeEl) {
+          filterNoticeEl.textContent = memoFilter.notice || nameFilter.notice || locFilter.notice || "중립성·보상 표현 필터가 적용되었습니다.";
+          filterNoticeEl.classList.remove("hidden");
+        }
+      } else if (filterNoticeEl) {
+        filterNoticeEl.classList.add("hidden");
+      }
+
       if (!itemName || !location) return;
       if (!photoState.report.dataUrl) {
         alert("물품 사진을 먼저 촬영하거나 선택해 주세요.");
         return;
       }
+
       btn.disabled = true;
-      btn.textContent = "Google Drive에 사진 업로드 중...";
+      btn.textContent = "내 Google Drive에 사진 업로드 중...";
+
       try {
         const photoUrl = await uploadToGoogleDrive(photoState.report);
         await addDoc(itemsCol, {
@@ -1754,10 +2068,11 @@
           createdAtMs: Date.now(),
           createdAt: serverTimestamp()
         });
+
         document.getElementById("reportForm").reset();
         clearPhoto("report");
         resetQuickChips();
-        alert("습득물 신고가 접수되었습니다. 관리자가 등록 승인을 하면 게시되며, 습득물은 학생안전부로 가져다주세요.");
+        alert("습득물 신고가 접수되었습니다! 학생안전부 확인 후 공개 목록에 등록됩니다.");
         switchMainView("public");
       } catch (err) {
         alert("등록 중 오류가 발생했습니다: " + err.message);
@@ -1767,248 +2082,6 @@
       }
     };
 
-    // 분실물 신고 기능 핸들러
-    window.setLostPhotoType = function(typeLabel) {
-      selectedLostPhotoType = typeLabel;
-      document.querySelectorAll("#lostPhotoTypeGroup button").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.photoType === typeLabel);
-      });
-      const badge = document.getElementById("lostPhotoTypeBadge");
-      if (badge) badge.textContent = typeLabel;
-    };
-
-    function showLostPhotoAttachedUi(previewSrc, labelText) {
-      const notice = document.getElementById("lostPhotoNotice");
-      const wrap = document.getElementById("lostPhotoPreviewWrap");
-      const img = document.getElementById("lostPhotoPreview");
-      const badge = document.getElementById("lostPhotoTypeBadge");
-      if (notice) notice.classList.remove("hidden");
-      if (wrap && img && previewSrc) {
-        img.src = previewSrc;
-        wrap.classList.remove("hidden");
-      }
-      if (badge) badge.textContent = labelText || selectedLostPhotoType;
-    }
-
-    window.handleLostClaimPhotoFile = function(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const maxW = 760;
-          let w = img.width, h = img.height;
-          if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
-          const canvas = document.createElement("canvas");
-          canvas.width = w; canvas.height = h;
-          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
-          lostClaimPhotoObj = { dataUrl, url: "", label: selectedLostPhotoType };
-          document.getElementById("lostPhotoUrlInput").value = "";
-          showLostPhotoAttachedUi(dataUrl, selectedLostPhotoType);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
-
-    window.handleLostClaimPhotoUrlInput = function(val) {
-      const cleanUrl = String(val || "").trim();
-      if (!cleanUrl) {
-        if (!lostClaimPhotoObj.dataUrl) {
-          document.getElementById("lostPhotoNotice")?.classList.add("hidden");
-          document.getElementById("lostPhotoPreviewWrap")?.classList.add("hidden");
-        }
-        return;
-      }
-      const thumb = toThumbnailUrl(cleanUrl);
-      lostClaimPhotoObj = { dataUrl: "", url: thumb, label: selectedLostPhotoType };
-      showLostPhotoAttachedUi(thumb, selectedLostPhotoType);
-    };
-
-    window.applySampleReferencePhoto = function(photoType, label, url) {
-      setLostPhotoType(photoType);
-      document.getElementById("lostPhotoUrlInput").value = url;
-      lostClaimPhotoObj = { dataUrl: "", url, label: `${photoType} (${label})` };
-      showLostPhotoAttachedUi(url, `${photoType} · ${label}`);
-    };
-
-    window.clearLostClaimPhoto = function() {
-      lostClaimPhotoObj = { dataUrl: "", url: "", label: "" };
-      const fInput = document.getElementById("lostPhotoInput");
-      const uInput = document.getElementById("lostPhotoUrlInput");
-      if (fInput) fInput.value = "";
-      if (uInput) uInput.value = "";
-      document.getElementById("lostPhotoNotice")?.classList.add("hidden");
-      document.getElementById("lostPhotoPreviewWrap")?.classList.add("hidden");
-    };
-
-    window.handleLostClaimSubmit = async function(e) {
-      e.preventDefault();
-      const itemName = sanitizeNeutralText(document.getElementById("lostItemName").value).text;
-      const whenText = sanitizeNeutralText(document.getElementById("lostWhenText").value).text;
-      const whereText = sanitizeNeutralText(document.getElementById("lostWhereText").value).text;
-      const memo = sanitizeNeutralText(document.getElementById("lostMemo").value).text;
-      const category = document.getElementById("lostCategory").value;
-
-      if (!itemName || !whenText || !whereText) {
-        alert("무엇을, 언제, 어디서 잃어버렸는지 모두 입력해 주세요.");
-        return;
-      }
-
-      const finalPhotoUrl = lostClaimPhotoObj.dataUrl || lostClaimPhotoObj.url || "";
-      const finalPhotoType = finalPhotoUrl ? (lostClaimPhotoObj.label || selectedLostPhotoType) : "";
-
-      const newClaim = {
-        id: "claim_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        category,
-        itemName,
-        whenText,
-        whereText,
-        memo,
-        photoType: finalPhotoType,
-        photoUrl: finalPhotoUrl,
-        status: "승인대기",
-        foundNotified: false,
-        createdAtMs: Date.now()
-      };
-
-      lostClaims.unshift(newClaim);
-      saveLostClaimsToStorage();
-      try {
-        await addDoc(lostClaimsCol, { ...newClaim, createdAt: serverTimestamp() });
-      } catch (_) {}
-
-      document.getElementById("lostClaimForm").reset();
-      clearLostClaimPhoto();
-      setLostPhotoType("물품 사진");
-      document.getElementById("lostSanitizeFeedback")?.classList.add("hidden");
-      renderLostClaimsPublic();
-      updateBadgesAndAdmin();
-      alert("분실물 신고가 접수되었습니다. 관리자가 등록 승인을 하면 게시되며, 습득물은 학생안전부로 가져다주세요.");
-    };
-
-    window.notifyLostClaimFound = function(claimId) {
-      const target = lostClaims.find(c => c.id === claimId);
-      if (!target) return;
-      if (!confirm(`"${target.itemName}" 분실물을 찾았나요? 학생안전부로 가져다주시면 분실자에게 안내됩니다.`)) return;
-      target.foundNotified = true;
-      target.foundNotifiedAtMs = Date.now();
-      saveLostClaimsToStorage();
-      renderLostClaimsPublic();
-      updateBadgesAndAdmin();
-      alert("확인되었습니다! 찾은 물건은 학생안전부로 가져다주세요.");
-    };
-
-    window.approveLostClaim = function(claimId) {
-      const target = lostClaims.find(c => c.id === claimId);
-      if (!target) return;
-      target.status = "승인됨";
-      target.approvedAtMs = Date.now();
-      saveLostClaimsToStorage();
-      renderLostClaimsPublic();
-      renderAdminLostClaims();
-      updateBadgesAndAdmin();
-    };
-
-    window.deleteLostClaim = function(claimId) {
-      if (!confirm("해당 분실물 신고 내역을 삭제하시겠습니까?")) return;
-      lostClaims = lostClaims.filter(c => c.id !== claimId);
-      saveLostClaimsToStorage();
-      renderLostClaimsPublic();
-      renderAdminLostClaims();
-      updateBadgesAndAdmin();
-    };
-
-    function renderLostClaimsPublic() {
-      const grid = document.getElementById("approvedLostClaimsGrid");
-      const empty = document.getElementById("approvedLostClaimsEmpty");
-      const countEl = document.getElementById("approvedLostClaimsCount");
-      if (!grid || !empty) return;
-      const approved = lostClaims.filter(c => c.status === "승인됨");
-      if (countEl) countEl.textContent = String(approved.length);
-      if (approved.length === 0) {
-        grid.innerHTML = "";
-        empty.classList.remove("hidden");
-        return;
-      }
-      empty.classList.add("hidden");
-      grid.innerHTML = approved.map(c => {
-        const imgSrc = toThumbnailUrl(c.photoUrl || "");
-        return `
-          <article class="bg-white border border-amber-200 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
-            <div>
-              ${imgSrc ? `
-                <div class="relative h-44 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(c.itemName)}')">
-                  <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(c.itemName)}" loading="lazy" class="w-full h-full object-cover" />
-                  <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold">
-                    ${escapeHtml(c.photoType || "참고 사진")}
-                  </span>
-                </div>
-              ` : ""}
-              <div class="p-4 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">${escapeHtml(c.category || "분실물")}</span>
-                  <span class="text-[11px] text-slate-400">${c.createdAtMs ? formatKoreanDateTime(c.createdAtMs).slice(0, 10) : ""}</span>
-                </div>
-                <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(c.itemName || "")}</h4>
-                <p class="text-xs text-slate-700"><strong>언제:</strong> ${escapeHtml(c.whenText || "-")}</p>
-                <p class="text-xs text-slate-700"><strong>어디서:</strong> ${escapeHtml(c.whereText || "-")}</p>
-                ${c.memo ? `<p class="text-xs text-slate-500"><strong>특징:</strong> ${escapeHtml(c.memo)}</p>` : ""}
-              </div>
-            </div>
-            <div class="px-4 pb-4 pt-2 border-t border-slate-100">
-              ${c.foundNotified
-                ? `<div class="w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center">
-                    ✅ 발견 안내 완료 · 학생안전부로 전달해 주세요
-                  </div>`
-                : `<button type="button" onclick="notifyLostClaimFound('${escapeHtml(c.id)}')"
-                    class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-                    🙋 찾았어요 (학생안전부 전달)
-                  </button>`
-              }
-            </div>
-          </article>
-        `;
-      }).join("");
-    }
-
-    function renderAdminLostClaims() {
-      const listEl = document.getElementById("adminLostClaimsList");
-      const countEl = document.getElementById("adminLostClaimsCount");
-      if (!listEl) return;
-      if (countEl) countEl.textContent = String(lostClaims.length);
-      if (lostClaims.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 py-2">접수된 분실물 신고가 없습니다.</p>`;
-        return;
-      }
-      listEl.innerHTML = lostClaims.map(c => {
-        const isPending = c.status !== "승인됨";
-        return `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border ${isPending ? "border-amber-300 bg-amber-50/60" : "border-slate-200 bg-slate-50/70"}">
-            <div class="space-y-0.5 text-xs min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isPending ? "bg-amber-200 text-amber-950" : "bg-emerald-100 text-emerald-800"}">
-                  ${escapeHtml(c.status || "승인대기")}
-                </span>
-                ${c.foundNotified ? `<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold">발견 안내됨</span>` : ""}
-                <span class="font-extrabold text-slate-900">${escapeHtml(c.itemName || "")}</span>
-                <span class="text-slate-500">[${escapeHtml(c.category || "")}]</span>
-              </div>
-              <div class="text-slate-700">언제: <strong>${escapeHtml(c.whenText || "-")}</strong> · 어디서: <strong>${escapeHtml(c.whereText || "-")}</strong></div>
-              ${c.memo ? `<div class="text-slate-600">특징: ${escapeHtml(c.memo)}</div>` : ""}
-              ${c.photoType ? `<div class="text-[11px] text-amber-800 font-semibold">사진 유형: ${escapeHtml(c.photoType)}</div>` : ""}
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              ${isPending ? `<button type="button" onclick="approveLostClaim('${escapeHtml(c.id)}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">승인</button>` : ""}
-              <button type="button" onclick="deleteLostClaim('${escapeHtml(c.id)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">삭제</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
     window.handleAdminDirectAdd = async function(e) {
       e.preventDefault();
       const btn = document.getElementById("adminSubmitBtn");
@@ -2017,12 +2090,18 @@
       const location = document.getElementById("adminLocation").value.trim();
       const hasName = document.getElementById("adminHasName").value;
       const memo = document.getElementById("adminMemo").value.trim();
+
       if (!itemName || !location) return;
+
       btn.disabled = true;
       btn.textContent = "등록 중...";
+
       try {
         let photoUrl = "";
-        if (photoState.admin.dataUrl) photoUrl = await uploadToGoogleDrive(photoState.admin);
+        if (photoState.admin.dataUrl) {
+          photoUrl = await uploadToGoogleDrive(photoState.admin);
+        }
+
         const nextNumber = await allocateNextItemNumber();
         await addDoc(itemsCol, {
           itemNumber: nextNumber,
@@ -2037,6 +2116,7 @@
           approvedAtMs: Date.now(),
           createdAt: serverTimestamp()
         });
+
         document.getElementById("adminAddForm").reset();
         document.getElementById("adminCategory").value = "교복·체육복";
         document.querySelectorAll("#adminCategoryGroup button").forEach(b => {
@@ -2058,10 +2138,14 @@
       return await runTransaction(db, async (tx) => {
         const snap = await tx.get(counterDocRef);
         const usedSet = new Set(
-          allItems.map((cur) => Number(cur.itemNumber)).filter((n) => Number.isInteger(n) && n > 0)
+          allItems
+            .map((cur) => Number(cur.itemNumber))
+            .filter((n) => Number.isInteger(n) && n > 0)
         );
         let nextNum = 1;
-        while (usedSet.has(nextNum)) nextNum++;
+        while (usedSet.has(nextNum)) {
+          nextNum++;
+        }
         const prevLast = snap.exists() && typeof snap.data().lastNumber === "number" ? snap.data().lastNumber : 0;
         tx.set(counterDocRef, { lastNumber: Math.max(prevLast, nextNum) }, { merge: true });
         return nextNum;
@@ -2083,7 +2167,10 @@
 
     window.markReturnedItem = async function(docId) {
       if (!confirm("이 물품을 본인에게 반환 완료 처리하시겠습니까?")) return;
-      await updateDoc(doc(db, "lostItems", docId), { status: "반환완료", returnedAtMs: Date.now() });
+      await updateDoc(doc(db, "lostItems", docId), {
+        status: "반환완료",
+        returnedAtMs: Date.now()
+      });
     };
 
     window.deleteItemDoc = async function(docId) {
@@ -2098,100 +2185,212 @@
       updateBadgesAndAdmin();
     });
 
+    function getRemainingDays(item) {
+      if (item.category === "현금") return 999999;
+      const expireDate = new Date((item.createdAtMs || Date.now()) + 30 * 24 * 60 * 60 * 1000);
+      return Math.max(0, Math.ceil((expireDate - Date.now()) / (24 * 60 * 60 * 1000)));
+    }
+
+    window.resetPublicFilters = function() {
+      selectedPublicCategory = "전체";
+      document.querySelectorAll("#publicCategoryTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === "전체");
+      });
+      const searchEl = document.getElementById("publicSearchInput");
+      if (searchEl) searchEl.value = "";
+      const photoCheck = document.getElementById("publicPhotoOnlyCheck");
+      if (photoCheck) photoCheck.checked = false;
+      const expCheck = document.getElementById("publicExpiringOnlyCheck");
+      if (expCheck) expCheck.checked = false;
+      const sortEl = document.getElementById("publicSortSelect");
+      if (sortEl) sortEl.value = "newest";
+      renderPublicFeed();
+    };
+
     function renderPublicFeed() {
       const searchVal = document.getElementById("publicSearchInput").value.trim().replace(/\s+/g, "").toLowerCase();
       const sortVal = document.getElementById("publicSortSelect").value;
+      const photoOnly = Boolean(document.getElementById("publicPhotoOnlyCheck")?.checked);
+      const expiringOnly = Boolean(document.getElementById("publicExpiringOnlyCheck")?.checked);
       document.getElementById("publicSearchClear").classList.toggle("hidden", !searchVal);
 
-      let storedList = allItems.filter(item => item.status === "보관중");
+      let storedList = allItems.filter(item => item.postType !== "lostReport" && item.status === "보관중");
       document.getElementById("publicTotalCount").textContent = storedList.length;
+      const totalBeforeFilter = storedList.length;
 
       if (selectedPublicCategory !== "전체") {
         storedList = storedList.filter(item => item.category === selectedPublicCategory);
       }
+
+      if (photoOnly) {
+        storedList = storedList.filter(item => Boolean(String(item.photoUrl || "").trim()));
+      }
+
+      if (expiringOnly) {
+        storedList = storedList.filter(item => item.category !== "현금" && getRemainingDays(item) <= 5);
+      }
+
       if (searchVal) {
         storedList = storedList.filter(item => {
-          const hay = `${item.itemNumber || ""} ${item.itemName || ""} ${item.location || ""} ${item.category || ""}`
-            .replace(/\s+/g, "").toLowerCase();
+          const hay = `${item.itemNumber || ""} ${item.itemName || ""} ${item.location || ""} ${item.category || ""} ${item.memo || ""}`
+            .replace(/\s+/g, "")
+            .toLowerCase();
           return hay.includes(searchVal);
         });
       }
-      if (sortVal === "oldest" || sortVal === "expiring") {
+
+      if (sortVal === "oldest") {
         storedList.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+      } else if (sortVal === "expiring") {
+        storedList.sort((a, b) => getRemainingDays(a) - getRemainingDays(b));
       } else {
         storedList.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
       }
 
+      const summaryEl = document.getElementById("publicResultSummary");
+      if (summaryEl) {
+        summaryEl.textContent = `검색·필터 결과: ${storedList.length}건 / 보관 중 ${totalBeforeFilter}건`;
+      }
+
       const grid = document.getElementById("publicFeedGrid");
       const empty = document.getElementById("publicEmptyState");
+
       if (storedList.length === 0) {
         grid.innerHTML = "";
         empty.classList.remove("hidden");
-        return;
-      }
-      empty.classList.add("hidden");
+      } else {
+        empty.classList.add("hidden");
+        grid.innerHTML = storedList.map(item => {
+          const created = item.createdAtMs ? new Date(item.createdAtMs) : new Date();
+          const dateStr = `${created.getMonth() + 1}/${created.getDate()}`;
+          const daysLeft = getRemainingDays(item);
+          const imgSrc = toThumbnailUrl(item.photoUrl || "");
 
-      grid.innerHTML = storedList.map(item => {
-        const created = item.createdAtMs ? new Date(item.createdAtMs) : new Date();
-        const dateStr = `${created.getMonth() + 1}/${created.getDate()}`;
-        const expireDate = new Date((item.createdAtMs || Date.now()) + 30 * 24 * 60 * 60 * 1000);
-        const daysLeft = Math.ceil((expireDate - Date.now()) / (24 * 60 * 60 * 1000));
-        const imgSrc = toThumbnailUrl(item.photoUrl || "");
-        return `
-          <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-            <div class="relative h-48 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber ?? "-"} ${escapeHtml(item.itemName)}')">
-              ${imgSrc
-                ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.itemName)}" loading="lazy" class="w-full h-full object-cover" />`
-                : `<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">사진 없음</div>`
-              }
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold">#${item.itemNumber ?? "-"}</span>
-              <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 text-slate-700 text-[11px] font-bold border border-slate-200">${escapeHtml(item.category || "")}</span>
-            </div>
-            <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900 line-clamp-1">${escapeHtml(item.itemName || "")}</h3>
-                <p class="text-xs text-slate-500 mt-0.5">습득 위치: ${escapeHtml(item.location || "")}</p>
-              </div>
-              <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                <span>접수 ${dateStr}</span>
-                <span class="${daysLeft <= 5 ? "text-rose-600 font-bold" : "text-blue-700 font-semibold"}">
-                  ${item.category === "현금" ? "연말까지 보관" : `보관 ${Math.max(0, daysLeft)}일 남음`}
+          return `
+            <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+              <div class="relative h-48 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber ?? "-"} ${escapeHtml(item.itemName)}')">
+                ${imgSrc
+                  ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.itemName)}" loading="lazy" class="w-full h-full object-cover" />`
+                  : `<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">사진 없음</div>`
+                }
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold">
+                  #${item.itemNumber ?? "-"}
+                </span>
+                <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 text-slate-700 text-[11px] font-bold border border-slate-200">
+                  ${escapeHtml(item.category || "")}
                 </span>
               </div>
-            </div>
-          </article>
-        `;
-      }).join("");
+              <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 line-clamp-1">${escapeHtml(item.itemName || "")}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">습득 위치: ${escapeHtml(item.location || "")}</p>
+                </div>
+                <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>접수 ${dateStr}</span>
+                  <span class="${daysLeft <= 5 && item.category !== "현금" ? "text-rose-600 font-bold" : "text-blue-700 font-semibold"}">
+                    ${item.category === "현금" ? "연말까지 보관" : `보관 ${daysLeft}일 남음`}
+                  </span>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      // 관리자 승인 후 게시되는 분실물 찾기 게시판 렌더링
+      let approvedLost = allItems.filter(item => item.postType === "lostReport" && item.lostReportApproved === true);
+      if (selectedPublicCategory !== "전체") {
+        approvedLost = approvedLost.filter(item => item.category === selectedPublicCategory);
+      }
+      if (photoOnly) {
+        approvedLost = approvedLost.filter(item => Boolean(String(item.photoUrl || "").trim()));
+      }
+      if (searchVal) {
+        approvedLost = approvedLost.filter(item => {
+          const hay = `${item.itemName || ""} ${item.location || ""} ${item.lostWhen || ""} ${item.memo || ""}`
+            .replace(/\s+/g, "")
+            .toLowerCase();
+          return hay.includes(searchVal);
+        });
+      }
+      approvedLost.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+      const lostCountEl = document.getElementById("approvedLostCount");
+      if (lostCountEl) lostCountEl.textContent = approvedLost.length;
+
+      const lostGrid = document.getElementById("approvedLostBoardGrid");
+      const lostEmpty = document.getElementById("approvedLostBoardEmpty");
+      if (lostGrid && lostEmpty) {
+        if (approvedLost.length === 0) {
+          lostGrid.innerHTML = "";
+          lostEmpty.classList.remove("hidden");
+        } else {
+          lostEmpty.classList.add("hidden");
+          lostGrid.innerHTML = approvedLost.map(item => {
+            const imgSrc = toThumbnailUrl(item.photoUrl || "");
+            const whenLabel = item.lostWhen || extractFieldFromMemo(item.memo, "분실시기") || "-";
+            return `
+              <article class="bg-white border border-amber-200 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+                <div>
+                  ${imgSrc ? `
+                    <div class="relative h-40 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(item.itemName)}')">
+                      <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.itemName)}" loading="lazy" class="w-full h-full object-cover" />
+                      <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold">분실신고</span>
+                    </div>
+                  ` : `
+                    <div class="px-3.5 pt-3 flex items-center justify-between">
+                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">분실신고 · ${escapeHtml(item.category || "")}</span>
+                    </div>
+                  `}
+                  <div class="p-3.5 space-y-1">
+                    <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(item.itemName || "")}</h3>
+                    <p class="text-xs text-slate-600">어디서: <strong>${escapeHtml(item.location || "-")}</strong> · 언제: <strong>${escapeHtml(whenLabel)}</strong></p>
+                    ${item.memo ? `<p class="text-xs text-slate-500 break-words">${escapeHtml(item.memo)}</p>` : ""}
+                  </div>
+                </div>
+                <div class="px-3.5 pb-3.5">
+                  <button type="button" onclick="openFoundNoticeModal('${escapeHtml(item.itemName || "")}', '${escapeHtml(item.location || "")}', '${escapeHtml(whenLabel)}')"
+                    class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
+                    찾았어요 (학생안전부 전달)
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join("");
+        }
+      }
     }
 
     function updateBadgesAndAdmin() {
-      const pending = allItems.filter(i => i.status === "대기중");
-      const pendingClaims = lostClaims.filter(c => c.status !== "승인됨");
+      const pending = allItems.filter(i => i.status === "대기중" && !(i.postType === "lostReport" && i.lostReportApproved === true));
       const badge = document.getElementById("pendingBadgeHeader");
-      const totalBadge = pending.length + pendingClaims.length;
-      if (totalBadge > 0) {
-        badge.textContent = totalBadge;
+      if (pending.length > 0) {
+        badge.textContent = pending.length;
         badge.classList.remove("hidden");
       } else {
         badge.classList.add("hidden");
       }
       if (isAdminLoggedIn) {
         renderAdminLists();
-        renderAdminLostClaims();
       }
     }
 
     async function verifyAdminPasswordForReset() {
-      if (!settingsLoaded) await Promise.race([settingsLoadedPromise, new Promise((r) => setTimeout(r, 1500))]);
+      if (!settingsLoaded) {
+        await Promise.race([
+          settingsLoadedPromise,
+          new Promise((r) => setTimeout(r, 1500))
+        ]);
+      }
       if (!configuredAdminPinHash) {
-        alert("관리자 비밀번호가 아직 설정되지 않았습니다.");
+        alert("관리자 비밀번호가 아직 설정되지 않았습니다. 먼저 상단 '관리자 비밀번호 설정 및 변경'에서 비밀번호를 설정해 주세요.");
         return false;
       }
-      const inputPass = prompt("전체 초기화를 실행하려면 관리자 비밀번호를 입력하세요.");
+      const inputPass = prompt("전체 초기화를 실행하려면 관리자 비밀번호를 입력하세요.\n(보관중·대기중·반환/폐기 내역 및 관리번호 카운터가 모두 초기화됩니다.)");
       if (inputPass === null) return false;
       const inputHash = await hashPin(inputPass);
       if (inputHash !== configuredAdminPinHash) {
-        alert("관리자 비밀번호가 일치하지 않습니다.");
+        alert("관리자 비밀번호가 일치하지 않습니다. 전체 초기화가 취소되었습니다.");
         return false;
       }
       return true;
@@ -2199,16 +2398,23 @@
 
     window.toggleStoredItemSelection = function(docId, checked) {
       if (!docId) return;
-      if (checked) selectedStoredIds.add(docId);
-      else selectedStoredIds.delete(docId);
+      if (checked) {
+        selectedStoredIds.add(docId);
+      } else {
+        selectedStoredIds.delete(docId);
+      }
       updateSelectedStoredCountUI();
     };
 
     window.toggleSelectAllStored = function(checked) {
-      document.querySelectorAll(".admin-stored-checkbox").forEach((cb) => {
+      const visibleCheckboxes = document.querySelectorAll(".admin-stored-checkbox");
+      visibleCheckboxes.forEach((cb) => {
         cb.checked = checked;
         const id = cb.dataset.id;
-        if (id) { if (checked) selectedStoredIds.add(id); else selectedStoredIds.delete(id); }
+        if (id) {
+          if (checked) selectedStoredIds.add(id);
+          else selectedStoredIds.delete(id);
+        }
       });
       updateSelectedStoredCountUI();
     };
@@ -2218,7 +2424,9 @@
       if (countEl) countEl.textContent = selectedStoredIds.size;
       const allBox = document.getElementById("adminSelectAllStored");
       const visibleCheckboxes = Array.from(document.querySelectorAll(".admin-stored-checkbox"));
-      if (allBox) allBox.checked = visibleCheckboxes.length > 0 && visibleCheckboxes.every(cb => cb.checked);
+      if (allBox) {
+        allBox.checked = visibleCheckboxes.length > 0 && visibleCheckboxes.every(cb => cb.checked);
+      }
     }
 
     window.clearAdminDateFilter = function() {
@@ -2229,18 +2437,29 @@
       if (eEl) eEl.value = "";
       if (qEl) qEl.value = "";
       selectedAdminStoredCategory = "전체";
-      document.querySelectorAll("#adminStoredCategoryTabs button").forEach(b => b.classList.toggle("active", b.dataset.cat === "전체"));
+      document.querySelectorAll("#adminStoredCategoryTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === "전체");
+      });
       selectedAdminStatusFilter = "보관중";
-      document.querySelectorAll("#adminStatusFilterTabs button").forEach(b => b.classList.toggle("active", b.dataset.statusFilter === "보관중"));
+      document.querySelectorAll("#adminStatusFilterTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.statusFilter === "보관중");
+      });
       renderAdminLists();
     };
 
     window.deleteSelectedStoredItems = async function() {
       const ids = Array.from(selectedStoredIds);
-      if (ids.length === 0) { alert("삭제할 보관 물품을 먼저 체크해 주세요."); return; }
+      if (ids.length === 0) {
+        alert("삭제할 보관 물품을 먼저 체크해 주세요.");
+        return;
+      }
       if (!confirm(`선택한 보관 물품 ${ids.length}건을 일괄 삭제하시겠습니까?`)) return;
+
       try {
-        for (const id of ids) { await deleteDoc(doc(db, "lostItems", id)); selectedStoredIds.delete(id); }
+        for (const id of ids) {
+          await deleteDoc(doc(db, "lostItems", id));
+          selectedStoredIds.delete(id);
+        }
         updateSelectedStoredCountUI();
         alert(`${ids.length}건이 일괄 삭제되었습니다.`);
       } catch (err) {
@@ -2249,13 +2468,22 @@
     };
 
     window.resetAllLostItemsWithPassword = async function() {
-      if (allItems.length === 0) { alert("초기화할 분실물 데이터가 없습니다."); return; }
+      if (allItems.length === 0) {
+        alert("초기화할 분실물 데이터가 없습니다.");
+        return;
+      }
       const ok = await verifyAdminPasswordForReset();
       if (!ok) return;
-      if (!confirm(`정말로 전체 분실물 데이터(${allItems.length}건)와 번호 카운터를 모두 삭제·초기화하시겠습니까?`)) return;
+
+      if (!confirm(`정말로 전체 분실물 데이터(${allItems.length}건)와 번호 카운터를 모두 삭제·초기화하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) {
+        return;
+      }
+
       try {
         const snapshotIds = allItems.map(i => i.id);
-        for (const id of snapshotIds) await deleteDoc(doc(db, "lostItems", id));
+        for (const id of snapshotIds) {
+          await deleteDoc(doc(db, "lostItems", id));
+        }
         await setDoc(counterDocRef, { lastNumber: 0 }, { merge: true });
         selectedStoredIds.clear();
         updateSelectedStoredCountUI();
@@ -2266,7 +2494,7 @@
     };
 
     function renderAdminLists() {
-      const pending = allItems.filter(i => i.status === "대기중");
+      const pending = allItems.filter(i => i.status === "대기중" && !(i.postType === "lostReport" && i.lostReportApproved === true));
       const startVal = (document.getElementById("adminFilterStartDate")?.value || "").trim();
       const endVal = (document.getElementById("adminFilterEndDate")?.value || "").trim();
       const searchVal = (document.getElementById("adminStoredSearchInput")?.value || "").trim().replace(/\s+/g, "").toLowerCase();
@@ -2274,14 +2502,15 @@
       const startMs = startVal ? new Date(startVal + "T00:00:00").getTime() : null;
       const endMs = endVal ? new Date(endVal + "T23:59:59.999").getTime() : null;
 
-      const nonPendingItems = allItems.filter(i => i.status !== "대기중");
+      const nonPendingItems = allItems.filter(i => i.postType !== "lostReport" && i.status !== "대기중");
       const statusCounts = { "보관중": 0, "반환": 0, "폐기": 0, "나눔": 0, "전체상태": nonPendingItems.length };
       for (const it of nonPendingItems) {
         const bucket = classifyAdminItemStatus(it);
         statusCounts[bucket] = (statusCounts[bucket] || 0) + 1;
       }
       document.querySelectorAll("#adminStatusFilterTabs [data-count-status]").forEach(el => {
-        el.textContent = String(statusCounts[el.dataset.countStatus] || 0);
+        const key = el.dataset.countStatus;
+        el.textContent = String(statusCounts[key] || 0);
       });
 
       const allStored = selectedAdminStatusFilter === "전체상태"
@@ -2298,59 +2527,75 @@
         catCounts[key] = (catCounts[key] || 0) + 1;
       }
       document.querySelectorAll("#adminStoredCategoryTabs [data-count-cat]").forEach(el => {
-        el.textContent = String(catCounts[el.dataset.countCat] || 0);
+        const c = el.dataset.countCat;
+        el.textContent = String(catCounts[c] || 0);
       });
 
       const stored = allStored.filter(item => {
         if (selectedAdminStoredCategory !== "전체") {
           const itemCatNorm = normalizeFilterToken(item.category || inferCategoryFromItem(item.itemName, item.memo));
-          if (itemCatNorm !== normalizeFilterToken(selectedAdminStoredCategory)) return false;
+          const selCatNorm = normalizeFilterToken(selectedAdminStoredCategory);
+          if (itemCatNorm !== selCatNorm) return false;
         }
         const ms = Number(item.createdAtMs || 0);
         if (startMs !== null && ms < startMs) return false;
         if (endMs !== null && ms > endMs) return false;
         if (searchVal) {
           const hay = `${item.itemNumber || ""} ${item.itemName || ""} ${item.location || ""} ${item.finder || ""} ${item.recipient || ""} ${item.memo || ""} ${item.category || ""} ${item.status || ""}`
-            .replace(/\s+/g, "").toLowerCase();
+            .replace(/\s+/g, "")
+            .toLowerCase();
           if (!hay.includes(searchVal)) return false;
         }
         return true;
       });
 
-      if (sortVal === "oldest") stored.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
-      else if (sortVal === "numberAsc") stored.sort((a, b) => (a.itemNumber || 999999) - (b.itemNumber || 999999));
-      else if (sortVal === "numberDesc") stored.sort((a, b) => (b.itemNumber || 0) - (a.itemNumber || 0));
-      else stored.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      if (sortVal === "oldest") {
+        stored.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+      } else if (sortVal === "numberAsc") {
+        stored.sort((a, b) => (a.itemNumber || 999999) - (b.itemNumber || 999999));
+      } else if (sortVal === "numberDesc") {
+        stored.sort((a, b) => (b.itemNumber || 0) - (a.itemNumber || 0));
+      } else {
+        stored.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      }
 
       const currentIdSet = new Set(allStored.map(i => i.id));
-      Array.from(selectedStoredIds).forEach(id => { if (!currentIdSet.has(id)) selectedStoredIds.delete(id); });
-      const closed = allItems.filter(i => i.status === "반환완료" || i.status === "폐기완료");
+      Array.from(selectedStoredIds).forEach(id => {
+        if (!currentIdSet.has(id)) selectedStoredIds.delete(id);
+      });
+      const closed = allItems.filter(i => i.postType !== "lostReport" && (i.status === "반환완료" || i.status === "폐기완료" || i.status === "나눔완료"));
 
       const isFiltered = selectedAdminStatusFilter !== "보관중" || selectedAdminStoredCategory !== "전체" || startMs !== null || endMs !== null || Boolean(searchVal);
       document.getElementById("adminPendingCount").textContent = pending.length;
-      document.getElementById("adminStoredCount").textContent = isFiltered ? `${stored.length}/${allStored.length}` : String(stored.length);
+      document.getElementById("adminStoredCount").textContent = isFiltered
+        ? `${stored.length}/${allStored.length}`
+        : String(stored.length);
       document.getElementById("adminClosedCount").textContent = closed.length;
 
       document.getElementById("adminPendingList").innerHTML = pending.length === 0
         ? `<p class="text-xs text-slate-400 py-3">대기 중인 신고가 없습니다.</p>`
         : pending.map(item => {
             const dt = item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-";
+            const isLostPost = item.postType === "lostReport";
             return `
             <div onclick="openAdminEditModal('${item.id}')" class="cursor-pointer hover:border-amber-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-200 bg-amber-50/50">
               <div class="flex items-start gap-3 min-w-0">
                 ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 shrink-0">무사진</div>`}
                 <div class="min-w-0 space-y-0.5">
                   <div class="text-xs sm:text-sm font-extrabold text-slate-900">
-                    <span class="px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[11px] mr-1">${escapeHtml(item.status || "대기중")}</span>
+                    <span class="px-1.5 py-0.5 rounded ${isLostPost ? "bg-amber-600 text-white" : "bg-amber-200/80 text-amber-950"} text-[11px] mr-1">${isLostPost ? "분실신고 승인대기" : escapeHtml(item.status || "대기중")}</span>
                     [${escapeHtml(item.category || "미분류")}] ${escapeHtml(item.itemName || "")}
                   </div>
-                  <div class="text-xs text-slate-700">습득장소: <strong>${escapeHtml(item.location || "-")}</strong> · 습득자: <strong>${escapeHtml(item.finder || extractFieldFromMemo(item.memo, "습득") || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(dt)}</div>
+                  <div class="text-xs text-slate-700">${isLostPost ? "분실장소" : "습득장소"}: <strong>${escapeHtml(item.location || "-")}</strong> · 습득자: <strong>${escapeHtml(item.finder || extractFieldFromMemo(item.memo, "습득") || "-")}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(dt)}</div>
                   ${item.memo ? `<div class="text-xs text-slate-600 break-all">특징/메모: ${escapeHtml(item.memo)}</div>` : `<div class="text-[11px] text-slate-400">특징/메모: 없음</div>`}
                 </div>
               </div>
               <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
                 <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">수정</button>
-                <button type="button" onclick="approvePendingItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">승인(#채번)</button>
+                ${isLostPost
+                  ? `<button type="button" onclick="approveLostReportItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">게시 승인</button>`
+                  : `<button type="button" onclick="approvePendingItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">승인(#채번)</button>`
+                }
                 <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">삭제</button>
               </div>
             </div>
@@ -2426,6 +2671,17 @@
       });
     });
 
+    document.querySelectorAll("#lostPhotoTypeGroup button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#lostPhotoTypeGroup button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        lostPhotoState.photoType = btn.dataset.photoType || "물품 사진";
+        if (lostPhotoState.urlOrData) {
+          document.getElementById("lostPhotoStatus").textContent = `${lostPhotoState.photoType} 선택됨`;
+        }
+      });
+    });
+
     document.querySelectorAll("#reportCategoryGroup button").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#reportCategoryGroup button").forEach(b => b.classList.remove("active"));
@@ -2438,13 +2694,20 @@
 
     document.querySelectorAll("#clothingQuickPanel [data-group]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const group = btn.dataset.group, val = btn.dataset.val;
+        const group = btn.dataset.group;
+        const val = btn.dataset.val;
         const isSame = quickSelection[group] === val;
         document.querySelectorAll(`#clothingQuickPanel [data-group="${group}"]`).forEach(b => b.classList.remove("active"));
-        if (!isSame) { btn.classList.add("active"); quickSelection[group] = val; }
-        else quickSelection[group] = "";
+        if (!isSame) {
+          btn.classList.add("active");
+          quickSelection[group] = val;
+        } else {
+          quickSelection[group] = "";
+        }
         const composed = [quickSelection.brand, quickSelection.item, quickSelection.size].filter(Boolean).join(" ");
-        if (composed) document.getElementById("reportItemName").value = composed;
+        if (composed) {
+          document.getElementById("reportItemName").value = composed;
+        }
       });
     });
 
@@ -2466,7 +2729,10 @@
 
     window.setAdminQuickLocation = function(locText) {
       const locInput = document.getElementById("adminLocation");
-      if (locInput) { locInput.value = locText; locInput.focus(); }
+      if (locInput) {
+        locInput.value = locText;
+        locInput.focus();
+      }
     };
 
     document.getElementById("adminStoredCategoryTabs")?.addEventListener("click", (e) => {
@@ -2489,13 +2755,20 @@
 
     document.querySelectorAll("#adminClothingQuickPanel [data-group]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const group = btn.dataset.group, val = btn.dataset.val;
+        const group = btn.dataset.group;
+        const val = btn.dataset.val;
         const isSame = adminQuickSelection[group] === val;
         document.querySelectorAll(`#adminClothingQuickPanel [data-group="${group}"]`).forEach(b => b.classList.remove("active"));
-        if (!isSame) { btn.classList.add("active"); adminQuickSelection[group] = val; }
-        else adminQuickSelection[group] = "";
+        if (!isSame) {
+          btn.classList.add("active");
+          adminQuickSelection[group] = val;
+        } else {
+          adminQuickSelection[group] = "";
+        }
         const composed = [adminQuickSelection.brand, adminQuickSelection.item, adminQuickSelection.size].filter(Boolean).join(" ");
-        if (composed) document.getElementById("adminItemName").value = composed;
+        if (composed) {
+          document.getElementById("adminItemName").value = composed;
+        }
       });
     });
 
@@ -2508,8 +2781,13 @@
     publicSearchEl.value = "";
     publicSearchEl.setAttribute("autocomplete", "off");
     publicSearchEl.addEventListener("input", renderPublicFeed);
-    window.addEventListener("pageshow", () => { publicSearchEl.value = ""; renderPublicFeed(); });
-    window.addEventListener("DOMContentLoaded", () => { publicSearchEl.value = ""; });
+    window.addEventListener("pageshow", () => {
+      publicSearchEl.value = "";
+      renderPublicFeed();
+    });
+    window.addEventListener("DOMContentLoaded", () => {
+      publicSearchEl.value = "";
+    });
     document.getElementById("publicSortSelect").addEventListener("change", renderPublicFeed);
 
     window.clearPublicSearch = function() {
@@ -2549,7 +2827,9 @@
       const chosenFont = fontSel ? fontSel.value : "'Pretendard', sans-serif";
       const currentScale = getComputedStyle(document.documentElement).getPropertyValue("--app-scale").trim() || "16.5px";
       document.documentElement.style.setProperty("--app-font", chosenFont);
-      try { localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify({ font: chosenFont, scale: currentScale })); } catch (_) {}
+      try {
+        localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify({ font: chosenFont, scale: currentScale }));
+      } catch (_) {}
     };
 
     window.setDisplayScale = function(scaleVal) {
@@ -2557,7 +2837,9 @@
       syncScaleButtons(scaleVal);
       const fontSel = document.getElementById("fontFamilySelect");
       const chosenFont = fontSel ? fontSel.value : "'Pretendard', sans-serif";
-      try { localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify({ font: chosenFont, scale: scaleVal })); } catch (_) {}
+      try {
+        localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify({ font: chosenFont, scale: scaleVal }));
+      } catch (_) {}
     };
 
     window.resetDisplaySettings = function() {
@@ -2568,7 +2850,9 @@
       document.documentElement.style.setProperty("--app-font", defaultFont);
       document.documentElement.style.setProperty("--app-scale", defaultScale);
       syncScaleButtons(defaultScale);
-      try { localStorage.removeItem(DISPLAY_PREF_KEY); } catch (_) {}
+      try {
+        localStorage.removeItem(DISPLAY_PREF_KEY);
+      } catch (_) {}
     };
 
     (function initDisplaySettings() {
@@ -2616,6 +2900,7 @@
       editModalPhotoObj = null;
       document.getElementById("editPhotoFileInput").value = "";
       document.getElementById("editPhotoStatus").textContent = item.photoUrl ? "현재 사진이 연결되어 있습니다." : "등록된 사진 없음";
+
       document.getElementById("editDocId").value = item.id;
       document.getElementById("editModalSubtitle").textContent =
         `#${item.itemNumber ?? "미채번"} · ${item.itemName || ""} (접수: ${item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-"})`;
@@ -2625,12 +2910,15 @@
       document.getElementById("editItemName").value = item.itemName || "";
       document.getElementById("editLocation").value = item.location || "";
       document.getElementById("editHasName").value = item.hasName || "없음";
+      const extractedFinder = item.finder || extractFieldFromMemo(item.memo, "습득");
+      const extractedRecipient = item.recipient || extractFieldFromMemo(item.memo, "수령");
       document.getElementById("editCreatedDate").value = toDateInputValue(item.createdAtMs);
       document.getElementById("editReturnedDate").value = toDateInputValue(item.returnedAtMs || item.receivedDateMs);
-      document.getElementById("editFinder").value = item.finder || extractFieldFromMemo(item.memo, "습득");
-      document.getElementById("editRecipient").value = item.recipient || extractFieldFromMemo(item.memo, "수령");
+      document.getElementById("editFinder").value = extractedFinder;
+      document.getElementById("editRecipient").value = extractedRecipient;
       document.getElementById("editMemo").value = item.memo || "";
       document.getElementById("editPhotoUrl").value = item.photoUrl || "";
+
       document.getElementById("adminEditModal").classList.remove("hidden");
     };
 
@@ -2644,16 +2932,24 @@
       if (!file) return;
       const statusEl = document.getElementById("editPhotoStatus");
       statusEl.textContent = "새 사진 압축 중...";
+
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
           const maxWidth = 800;
-          let width = img.width, height = img.height;
-          if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
           const canvas = document.createElement("canvas");
-          canvas.width = width; canvas.height = height;
-          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+
           const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
           editModalPhotoObj = { dataUrl: compressedDataUrl, fileName: "hdl_edit_" + Date.now() + ".jpg" };
           const kb = Math.round((compressedDataUrl.length * 3) / 4 / 1024);
@@ -2669,13 +2965,16 @@
       const docId = document.getElementById("editDocId").value;
       const existing = allItems.find(i => i.id === docId);
       if (!docId || !existing) return;
+
       const saveBtn = document.getElementById("editSaveBtn");
       saveBtn.disabled = true;
       saveBtn.textContent = "저장 중...";
+
       try {
         const numRaw = document.getElementById("editItemNumber").value.trim();
         const parsedNum = numRaw ? parseInt(numRaw, 10) : null;
         const itemNumber = (parsedNum && Number.isInteger(parsedNum) && parsedNum > 0) ? parsedNum : null;
+
         const category = document.getElementById("editCategory").value;
         const status = document.getElementById("editStatus").value;
         const itemName = document.getElementById("editItemName").value.trim();
@@ -2684,31 +2983,56 @@
         const finder = document.getElementById("editFinder").value.trim();
         const recipient = document.getElementById("editRecipient").value.trim();
         const memo = document.getElementById("editMemo").value.trim();
+
         const createdDateStr = document.getElementById("editCreatedDate").value;
-        const createdAtMs = createdDateStr ? new Date(createdDateStr + "T12:00:00").getTime() : (existing.createdAtMs || Date.now());
+        const createdAtMs = createdDateStr
+          ? new Date(createdDateStr + "T12:00:00").getTime()
+          : (existing.createdAtMs || Date.now());
+
         const returnedDateStr = document.getElementById("editReturnedDate").value;
         let returnedAtMs = existing.returnedAtMs || null;
-        if (returnedDateStr) returnedAtMs = new Date(returnedDateStr + "T12:00:00").getTime();
-        else if (status === "반환완료" && !returnedAtMs) returnedAtMs = Date.now();
-        else if (status === "보관중" || status === "대기중") returnedAtMs = null;
+        if (returnedDateStr) {
+          returnedAtMs = new Date(returnedDateStr + "T12:00:00").getTime();
+        } else if (status === "반환완료" && !returnedAtMs) {
+          returnedAtMs = Date.now();
+        } else if (status === "보관중" || status === "대기중") {
+          returnedAtMs = null;
+        }
 
         let photoUrl = document.getElementById("editPhotoUrl").value.trim();
-        if (editModalPhotoObj && editModalPhotoObj.dataUrl) photoUrl = await uploadToGoogleDrive(editModalPhotoObj);
-        else if (photoUrl) photoUrl = photoUrl.startsWith("data:image/") ? photoUrl : toThumbnailUrl(photoUrl);
+        if (editModalPhotoObj && editModalPhotoObj.dataUrl) {
+          photoUrl = await uploadToGoogleDrive(editModalPhotoObj);
+        } else if (photoUrl) {
+          photoUrl = photoUrl.startsWith("data:image/") ? photoUrl : toThumbnailUrl(photoUrl);
+        }
 
         await updateDoc(doc(db, "lostItems", docId), {
-          itemNumber, category, status, itemName, location, hasName, finder, recipient,
-          receivedDateMs: returnedAtMs, memo, photoUrl, createdAtMs, returnedAtMs,
+          itemNumber,
+          category,
+          status,
+          itemName,
+          location,
+          hasName,
+          finder,
+          recipient,
+          receivedDateMs: returnedAtMs,
+          memo,
+          photoUrl,
+          createdAtMs,
+          returnedAtMs,
           approvedAtMs: status === "보관중" ? (existing.approvedAtMs || Date.now()) : (existing.approvedAtMs || null)
         });
 
         if (itemNumber && itemNumber > 0) {
-          await runTransaction(db, async (tx) => {
+          const snap = await runTransaction(db, async (tx) => {
             const cSnap = await tx.get(counterDocRef);
             const prev = cSnap.exists() && typeof cSnap.data().lastNumber === "number" ? cSnap.data().lastNumber : 0;
-            if (itemNumber > prev) tx.set(counterDocRef, { lastNumber: itemNumber }, { merge: true });
+            if (itemNumber > prev) {
+              tx.set(counterDocRef, { lastNumber: itemNumber }, { merge: true });
+            }
             return true;
           }).catch(() => null);
+          void snap;
         }
 
         closeAdminEditModal();
@@ -2741,10 +3065,6 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
-
-    seedSampleLostClaimsIfEmpty();
-    renderLostClaimsPublic();
-    updateBadgesAndAdmin();
   </script>
 </body>
 </html>
