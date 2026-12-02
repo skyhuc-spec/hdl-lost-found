@@ -66,7 +66,7 @@
         <div class="space-y-1">
           <div class="flex items-center gap-2">
             <span class="px-2 py-0.5 bg-blue-600 text-white text-[11px] font-bold rounded-md">수령 안내</span>
-            <span class="text-xs sm:text-sm font-bold text-blue-950">본인 물건이 맞다면 관리번호(예: #426)를 확인 후 학생안전부실로 오세요!</span>
+            <span class="text-xs sm:text-sm font-bold text-blue-950">본인 물건이 맞다면 관리번호를 확인 후 학생안전부실로 오세요!</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
             • 의류·학용품·잡화·전자기기는 접수일로부터 <strong>30일 보관</strong> 후 나눔·폐기 또는 지구대 인계 처리됩니다.<br class="hidden sm:inline" />
@@ -93,7 +93,7 @@
         <div class="flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-            <input id="publicSearchInput" type="text" placeholder="검색어 없이도 보관 목록이 바로 보입니다 (예: 스마트, 100, 후드, 운동장)"
+            <input id="publicSearchInput" type="text" placeholder="품목명, 관리번호, 습득장소로 검색 (예: 스마트, 100, 후드, 운동장)"
               class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
             <button id="publicSearchClear" type="button" onclick="clearPublicSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
           </div>
@@ -280,18 +280,31 @@
         </div>
       </div>
 
-      <!-- 기존 시트 데이터 일괄 가져오기 -->
+      <!-- 구글 시트 링크로 자동 가져오기 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <h3 class="text-sm font-extrabold text-slate-900">📋 기존 시트 데이터 일괄 등록 (A~N열 탭/CSV 복사 붙여넣기)</h3>
+        <h3 class="text-sm font-extrabold text-slate-900">🔗 구글 시트 링크로 실제 행만 가져오기</h3>
         <p class="text-xs text-slate-500">
-          기존 시트 행을 복사(`Ctrl+C`)해 붙여넣으면 A~N열 양식에 맞춰 Firestore에 한 번에 등록되고 최대 관리번호 기준으로 채번 카운터가 맞춰집니다.
+          구글 시트 URL을 넣으면 실제 입력된 행만 읽어서 등록합니다. (빈 행이나 없는 항목은 생성하지 않습니다.)
         </p>
-        <textarea id="bulkPasteInput" rows="4" placeholder="관리번호	접수일	습득일시	습득 장소	물품명	특징	습득자	보관 장소	공지 여부	반환 여부	반환일	수령자	비고	구글드라이브 사진링크"
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="sheetUrlInput" type="text" placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="sheetImportBtn" type="button" onclick="handleImportFromSheetUrl()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shrink-0">
+            시트에서 가져오기
+          </button>
+        </div>
+        <div id="sheetImportStatus" class="text-xs text-slate-500"></div>
+      </div>
+
+      <!-- 기존 시트 데이터 직접 붙여넣기 일괄 등록 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <h3 class="text-sm font-extrabold text-slate-900">📋 시트 데이터 직접 붙여넣기 (빈 행 제외 실제 행만 등록)</h3>
+        <textarea id="bulkPasteInput" rows="3" placeholder="시트에서 복사한 실제 데이터 행만 붙여넣으세요."
           class="w-full p-3 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         <div class="flex items-center justify-between gap-2">
           <span id="bulkImportStatus" class="text-xs text-slate-500"></span>
-          <button id="bulkImportBtn" type="button" onclick="handleBulkImportSheetRows()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
-            일괄 등록 실행
+          <button id="bulkImportBtn" type="button" onclick="handleBulkImportSheetRows()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold">
+            붙여넣기 일괄 등록
           </button>
         </div>
       </div>
@@ -468,14 +481,16 @@
       }
     };
 
-    function convertDriveLinkToViewUrl(link) {
+    function toThumbnailUrl(link) {
       const raw = String(link || "").trim();
       if (!raw) return "";
-      if (raw.includes("lh3.googleusercontent.com/d/")) return raw;
+      if (raw.includes("drive.google.com/thumbnail")) return raw;
       const dMatch = raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (dMatch && dMatch[1]) return `https://lh3.googleusercontent.com/d/${dMatch[1]}`;
+      if (dMatch && dMatch[1]) return `https://drive.google.com/thumbnail?id=${dMatch[1]}&sz=w1000`;
+      const lhMatch = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+      if (lhMatch && lhMatch[1]) return `https://drive.google.com/thumbnail?id=${lhMatch[1]}&sz=w1000`;
       const idMatch = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (idMatch && idMatch[1]) return `https://lh3.googleusercontent.com/d/${idMatch[1]}`;
+      if (idMatch && idMatch[1]) return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w1000`;
       return raw;
     }
 
@@ -504,76 +519,116 @@
       return Date.now();
     }
 
+    async function importRowsArray(rowsArray, statusEl) {
+      let maxNum = 0;
+      let importedCount = 0;
+
+      for (let i = 0; i < rowsArray.length; i++) {
+        const cols = Array.isArray(rowsArray[i])
+          ? rowsArray[i].map(c => String(c ?? "").trim())
+          : String(rowsArray[i] || "").split("\t").map(c => c.trim());
+
+        const c0 = cols[0] || "";
+        const c1 = cols[1] || "";
+        const c3 = cols[3] || "";
+        const c4 = cols[4] || "";
+
+        if (i === 0 && (c0 === "관리번호" || c1 === "접수일" || c4 === "물품명")) {
+          continue;
+        }
+        // 실제 물품명이나 습득장소가 있는 행만 등록 (빈 행/임의 생성 방지)
+        if (!c4 && !c3) continue;
+
+        const numVal = parseInt(c0.replace(/[^0-9]/g, ""), 10);
+        const itemNumber = Number.isFinite(numVal) && numVal > 0 ? numVal : null;
+        if (itemNumber && itemNumber > maxNum) maxNum = itemNumber;
+
+        const returnedFlag = (cols[9] || "").toLowerCase();
+        const returnDateText = cols[10] || "";
+        let status = "보관중";
+        if (returnedFlag === "폐기" || returnDateText === "폐기") {
+          status = "폐기완료";
+        } else if (returnedFlag === "o" || returnedFlag.includes("나눔") || returnDateText !== "") {
+          status = "반환완료";
+        }
+
+        const itemName = c4;
+        const memoText = cols[5] || "";
+        const createdAtMs = parseDateToMs(c1 || cols[2] || "");
+
+        if (statusEl) {
+          statusEl.textContent = `실제 행 등록 중... (${importedCount + 1}건 처리)`;
+        }
+
+        await addDoc(itemsCol, {
+          itemNumber,
+          category: inferCategoryFromItem(itemName, memoText),
+          itemName,
+          location: c3 || "미기재",
+          hasName: memoText.includes("이름") ? "있음" : "없음",
+          memo: [memoText, cols[6] ? `습득:${cols[6]}` : "", cols[12] || ""].filter(Boolean).join(" / "),
+          photoUrl: toThumbnailUrl(cols[13] || ""),
+          status,
+          createdAtMs,
+          approvedAtMs: createdAtMs,
+          returnedAtMs: status === "반환완료" ? parseDateToMs(returnDateText) : null,
+          createdAt: serverTimestamp()
+        });
+        importedCount++;
+      }
+
+      if (maxNum > 0) {
+        await setDoc(counterDocRef, { lastNumber: maxNum }, { merge: true });
+      }
+      return { importedCount, maxNum };
+    }
+
+    window.handleImportFromSheetUrl = async function() {
+      const sheetUrl = document.getElementById("sheetUrlInput").value.trim();
+      if (!sheetUrl) {
+        alert("구글 시트 링크를 입력해 주세요.");
+        return;
+      }
+      const btn = document.getElementById("sheetImportBtn");
+      const statusEl = document.getElementById("sheetImportStatus");
+      btn.disabled = true;
+      statusEl.textContent = "구글 시트에서 실제 행을 불러오는 중...";
+
+      try {
+        const sep = APPS_SCRIPT_UPLOAD_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${APPS_SCRIPT_UPLOAD_URL}${sep}action=importSheet&sheetUrl=${encodeURIComponent(sheetUrl)}`);
+        const data = await res.json();
+        if (!data.success || !Array.isArray(data.rows)) {
+          throw new Error(data.error || "시트 데이터를 불러오지 못했습니다.");
+        }
+        const { importedCount, maxNum } = await importRowsArray(data.rows, statusEl);
+        statusEl.textContent = `완료: 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
+        alert(`실제 시트 행 ${importedCount}건만 정확히 등록되었습니다.`);
+      } catch (err) {
+        statusEl.textContent = "오류: " + err.message;
+        alert("시트 가져오기 실패: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
     window.handleBulkImportSheetRows = async function() {
       const rawText = document.getElementById("bulkPasteInput").value.trim();
       if (!rawText) {
-        alert("구글 시트에서 복사한 행 데이터를 먼저 붙여넣어 주세요.");
+        alert("붙여넣을 행 데이터가 없습니다.");
         return;
       }
-
       const btn = document.getElementById("bulkImportBtn");
       const statusEl = document.getElementById("bulkImportStatus");
       const lines = rawText.split(/\r?\n/).filter(l => l.trim());
-      if (lines.length === 0) return;
-
       btn.disabled = true;
-      let maxNum = 425;
-      let importedCount = 0;
-
       try {
-        for (let i = 0; i < lines.length; i++) {
-          const cols = lines[i].includes("\t") ? lines[i].split("\t") : lines[i].split(",");
-          const c0 = (cols[0] || "").trim();
-          const c1 = (cols[1] || "").trim();
-          const c4 = (cols[4] || "").trim();
-
-          if (i === 0 && (c0 === "관리번호" || c1 === "접수일" || c4 === "물품명")) {
-            continue;
-          }
-          if (!c4 && !(cols[3] || "").trim()) continue;
-
-          const numVal = parseInt(c0.replace(/[^0-9]/g, ""), 10);
-          const itemNumber = Number.isFinite(numVal) && numVal > 0 ? numVal : null;
-          if (itemNumber && itemNumber > maxNum) maxNum = itemNumber;
-
-          const returnedFlag = (cols[9] || "").trim().toLowerCase();
-          const returnDateText = (cols[10] || "").trim();
-          let status = "보관중";
-          if (returnedFlag === "폐기" || returnDateText === "폐기") {
-            status = "폐기완료";
-          } else if (returnedFlag === "o" || returnedFlag.includes("나눔") || returnDateText !== "") {
-            status = "반환완료";
-          }
-
-          const itemName = c4 || "미상 물품";
-          const memoText = (cols[5] || "").trim();
-          const createdAtMs = parseDateToMs(c1 || cols[2] || "");
-
-          statusEl.textContent = `등록 중... (${importedCount + 1}/${lines.length})`;
-
-          await addDoc(itemsCol, {
-            itemNumber,
-            category: inferCategoryFromItem(itemName, memoText),
-            itemName,
-            location: (cols[3] || "").trim() || "미기재",
-            hasName: memoText.includes("이름") ? "있음" : "없음",
-            memo: [memoText, (cols[6] || "").trim() ? `습득:${(cols[6] || "").trim()}` : "", (cols[12] || "").trim()].filter(Boolean).join(" / "),
-            photoUrl: convertDriveLinkToViewUrl(cols[13] || ""),
-            status,
-            createdAtMs,
-            approvedAtMs: createdAtMs,
-            returnedAtMs: status === "반환완료" ? parseDateToMs(returnDateText) : null,
-            createdAt: serverTimestamp()
-          });
-          importedCount++;
-        }
-
-        await setDoc(counterDocRef, { lastNumber: maxNum }, { merge: true });
+        const { importedCount, maxNum } = await importRowsArray(lines, statusEl);
         document.getElementById("bulkPasteInput").value = "";
-        statusEl.textContent = `완료: 총 ${importedCount}건 등록 (최대 관리번호 #${maxNum} 기준 동기화)`;
-        alert(`${importedCount}건이 등록되었습니다. (다음 번호는 #${maxNum + 1}부터 부여됩니다.)`);
+        statusEl.textContent = `완료: 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
+        alert(`${importedCount}건이 등록되었습니다.`);
       } catch (err) {
-        alert("일괄 등록 중 오류: " + err.message);
+        alert("등록 중 오류: " + err.message);
       } finally {
         btn.disabled = false;
       }
@@ -762,7 +817,7 @@
       if (!data.success || !data.imageUrl) {
         throw new Error(data.error || "Google Drive 업로드 실패");
       }
-      return data.imageUrl;
+      return toThumbnailUrl(data.imageUrl);
     }
 
     window.handleReportSubmit = async function(e) {
@@ -859,9 +914,13 @@
     async function allocateNextItemNumber() {
       return await runTransaction(db, async (tx) => {
         const snap = await tx.get(counterDocRef);
+        const maxExisting = allItems.reduce((acc, cur) => {
+          const n = Number(cur.itemNumber);
+          return Number.isFinite(n) && n > acc ? n : acc;
+        }, 0);
         const current = snap.exists() && typeof snap.data().lastNumber === "number"
-          ? snap.data().lastNumber
-          : 425;
+          ? Math.max(snap.data().lastNumber, maxExisting)
+          : maxExisting;
         const nextNum = current + 1;
         tx.set(counterDocRef, { lastNumber: nextNum }, { merge: true });
         return nextNum;
@@ -943,12 +1002,13 @@
         const dateStr = `${created.getMonth() + 1}/${created.getDate()}`;
         const expireDate = new Date((item.createdAtMs || Date.now()) + 30 * 24 * 60 * 60 * 1000);
         const daysLeft = Math.ceil((expireDate - Date.now()) / (24 * 60 * 60 * 1000));
+        const imgSrc = toThumbnailUrl(item.photoUrl || "");
 
         return `
           <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-            <div class="relative h-48 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(item.photoUrl || "")}', '#${item.itemNumber || "-"} ${escapeHtml(item.itemName)}')">
-              ${item.photoUrl
-                ? `<img src="${escapeHtml(item.photoUrl)}" alt="${escapeHtml(item.itemName)}" loading="lazy" class="w-full h-full object-cover" />`
+            <div class="relative h-48 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber ?? "-"} ${escapeHtml(item.itemName)}')">
+              ${imgSrc
+                ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.itemName)}" loading="lazy" class="w-full h-full object-cover" />`
                 : `<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">사진 없음</div>`
               }
               <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold">
@@ -1003,7 +1063,7 @@
         : pending.map(item => `
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50/50">
               <div class="flex items-center gap-3">
-                ${item.photoUrl ? `<img src="${escapeHtml(item.photoUrl)}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
+                ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
                 <div>
                   <div class="text-xs font-extrabold text-slate-900">[${escapeHtml(item.category)}] ${escapeHtml(item.itemName)}</div>
                   <div class="text-[11px] text-slate-600">장소: ${escapeHtml(item.location)} · 이름표: ${escapeHtml(item.hasName || "없음")}</div>
@@ -1021,7 +1081,7 @@
         : stored.map(item => `
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60">
               <div class="flex items-center gap-3">
-                ${item.photoUrl ? `<img src="${escapeHtml(item.photoUrl)}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
+                ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
                 <div>
                   <div class="text-xs font-extrabold text-slate-900">#${item.itemNumber ?? "-"} · ${escapeHtml(item.itemName)}</div>
                   <div class="text-[11px] text-slate-600">${escapeHtml(item.category)} · ${escapeHtml(item.location)}</div>
