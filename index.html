@@ -58,12 +58,16 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <button id="navPublicBtn" onclick="switchMainView('public')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm transition">
-          분실물 찾기
+          보관 습득물 찾기
+        </button>
+        <button id="navLostBoardBtn" onclick="switchMainView('lostBoard')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 flex items-center gap-1.5 transition">
+          <span>📋 분실물 찾기 게시판</span>
+          <span id="lostBoardBadgeHeader" class="px-1.5 py-0.5 bg-amber-500 text-white text-[11px] rounded-full font-extrabold">0</span>
         </button>
         <button id="navReportBtn" onclick="switchMainView('report')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
           + 습득물 신고
         </button>
-        <button id="navLostReportBtn" onclick="switchMainView('lostReport')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+        <button id="navLostReportBtn" onclick="switchMainView('lostReport')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition">
           🔎 분실물 신고
         </button>
         <button id="navAdminBtn" onclick="handleAdminNavClick()" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 flex items-center gap-1.5 transition">
@@ -191,29 +195,99 @@
         <p class="text-sm font-bold text-slate-700">조건에 맞는 보관 중 분실물이 없습니다.</p>
       </div>
 
-      <!-- 관리자 승인 후 게시되는 분실물 찾기 게시판 -->
-      <div class="pt-4 space-y-3">
-        <div class="bg-white border border-amber-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
+      <!-- 분실물 찾기 게시판 바로가기 안내 배너 -->
+      <div class="pt-2">
+        <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-0.5">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-md">분실물 찾기 게시판</span>
-              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">친구의 분실물을 찾아주세요!</h2>
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900">친구가 잃어버린 물건 목록도 확인해 보세요!</span>
             </div>
-            <p class="text-xs text-slate-600 mt-0.5">
-              관리자 승인 후 게시된 분실물입니다. 어딘가에서 보거나 주웠다면 <strong>"찾았어요 (학생안전부 전달)"</strong> 버튼을 눌러 안내를 확인하세요.
-            </p>
+            <p class="text-xs text-slate-600">현재 게시 중인 분실 신고 <strong><span id="approvedLostCountInline">0</span>건</strong> · 발견 시 학생안전부 전달 제보를 남길 수 있습니다.</p>
           </div>
-          <div class="shrink-0 text-right">
-            <span class="inline-block px-3 py-1 rounded-xl bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-800">
-              게시 중 <span id="approvedLostCount">0</span>건
-            </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="switchMainView('lostReport')" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold transition">
+              + 나도 분실물 신고하기
+            </button>
+            <button type="button" onclick="switchMainView('lostBoard')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
+              게시판 전체보기 →
+            </button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1-B. 전용 분실물 찾기 게시판 화면 -->
+    <section id="viewLostBoard" class="hidden space-y-4">
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-md">분실물 찾기 게시판</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">친구의 분실물을 찾아주세요!</h2>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            관리자 승인 후 게시된 분실 신고 목록입니다. 교내에서 보거나 주웠다면 <strong>"찾았어요 (학생안전부 전달)"</strong> 버튼을 눌러 전달 방법과 발견 위치를 남겨주세요.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="bg-white/90 border border-amber-200 rounded-xl px-4 py-2 text-center">
+            <div class="text-[11px] text-slate-500 font-medium">게시 중</div>
+            <div class="text-xl font-extrabold text-amber-700"><span id="approvedLostCount">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">건</span></div>
+          </div>
+          <button type="button" onclick="switchMainView('lostReport')" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+            🔎 분실물 신고하기
+          </button>
+        </div>
+      </div>
+
+      <!-- 게시판 전용 분류·검색·상태 필터 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="lostBoardCategoryTabs">
+          <button type="button" data-cat="전체" class="chip-btn active shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">전체</button>
+          <button type="button" data-cat="교복·체육복" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">교복·체육복</button>
+          <button type="button" data-cat="사복·외투" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">사복·외투</button>
+          <button type="button" data-cat="전자기기·귀중품" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">전자기기·귀중품</button>
+          <button type="button" data-cat="학용품·잡화" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">학용품·잡화</button>
+          <button type="button" data-cat="현금" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">현금</button>
         </div>
 
-        <div id="approvedLostBoardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        <div id="approvedLostBoardEmpty" class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-xs text-slate-400">
-          현재 게시 중인 분실물 신고가 없습니다.
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+            <input id="lostBoardSearchInput" type="text" placeholder="잃어버린 물품명, 분실 장소, 분실 시기, 특징으로 검색"
+              class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <button id="lostBoardSearchClear" type="button" onclick="clearLostBoardSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
+          </div>
+          <select id="lostBoardSortSelect" onchange="renderApprovedLostBoard()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="newest">최신 신고순</option>
+            <option value="oldest">오래된 순</option>
+            <option value="tipped">제보 접수된 글 우선</option>
+          </select>
         </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+              <input id="lostBoardPhotoOnlyCheck" type="checkbox" onchange="renderApprovedLostBoard()" class="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+              <span>사진 있는 글만</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
+              <input id="lostBoardUnfoundOnlyCheck" type="checkbox" onchange="renderApprovedLostBoard()" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>아직 미발견(제보 없음)만</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="lostBoardResultSummary" class="text-[11px] font-bold text-slate-500"></span>
+            <button type="button" onclick="resetLostBoardFilters()" class="text-[11px] font-semibold text-amber-700 hover:underline">필터 초기화</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="approvedLostBoardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="approvedLostBoardEmpty" class="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+        <div class="text-3xl">🔎</div>
+        <p class="text-sm font-bold text-slate-700">조건에 맞는 분실물 신고 게시글이 없습니다.</p>
+        <p class="text-xs text-slate-500">잃어버린 물건이 있다면 상단의 <strong>[🔎 분실물 신고]</strong> 버튼을 눌러 등록해 보세요.</p>
       </div>
     </section>
 
@@ -1454,6 +1528,7 @@
           lostReportApproved: true,
           approvedAtMs: Date.now()
         });
+        alert("분실물 신고가 승인되어 '분실물 찾기 게시판'에 게시되었습니다.");
       } catch (err) {
         alert("분실물 신고 승인 실패: " + err.message);
       }
@@ -2124,6 +2199,7 @@
 
     window.switchMainView = function(viewName) {
       document.getElementById("viewPublic").classList.toggle("hidden", viewName !== "public");
+      document.getElementById("viewLostBoard")?.classList.toggle("hidden", viewName !== "lostBoard");
       document.getElementById("viewReport").classList.toggle("hidden", viewName !== "report");
       document.getElementById("viewLostReport").classList.toggle("hidden", viewName !== "lostReport");
       document.getElementById("viewAdmin").classList.toggle("hidden", viewName !== "admin");
@@ -2134,20 +2210,29 @@
           renderPublicFeed();
         }
       }
+      if (viewName === "lostBoard") {
+        renderApprovedLostBoard();
+      }
 
       const pubBtn = document.getElementById("navPublicBtn");
+      const lostBoardBtn = document.getElementById("navLostBoardBtn");
       const repBtn = document.getElementById("navReportBtn");
       const lostRepBtn = document.getElementById("navLostReportBtn");
       pubBtn.className = viewName === "public"
         ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm transition"
         : "px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+      if (lostBoardBtn) {
+        lostBoardBtn.className = viewName === "lostBoard"
+          ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-500 text-white shadow-sm flex items-center gap-1.5 transition"
+          : "px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 flex items-center gap-1.5 transition";
+      }
       repBtn.className = viewName === "report"
         ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-sm transition"
         : "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition";
       if (lostRepBtn) {
         lostRepBtn.className = viewName === "lostReport"
-          ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-600 text-white shadow-sm transition"
-          : "px-3.5 py-2 rounded-xl text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition";
+          ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-orange-600 text-white shadow-sm transition"
+          : "px-3.5 py-2 rounded-xl text-sm font-bold bg-orange-50 text-orange-800 border border-orange-200 hover:bg-orange-100 transition";
       }
 
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2817,25 +2902,82 @@
         }).join("");
       }
 
-      let approvedLost = allItems.filter(item => item.postType === "lostReport" && item.lostReportApproved === true);
-      if (selectedPublicCategory !== "전체") {
-        approvedLost = approvedLost.filter(item => item.category === selectedPublicCategory);
-      }
-      if (photoOnly) {
-        approvedLost = approvedLost.filter(item => Boolean(String(item.photoUrl || "").trim()));
-      }
-      if (searchVal) {
-        approvedLost = approvedLost.filter(item => {
-          const hay = `${item.itemName || ""} ${item.location || ""} ${item.lostWhen || ""} ${item.memo || ""}`
-            .replace(/\s+/g, "")
-            .toLowerCase();
-          return hay.includes(searchVal);
-        });
-      }
-      approvedLost.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      renderApprovedLostBoard();
+    }
+
+    let selectedLostBoardCategory = "전체";
+
+    window.clearLostBoardSearch = function() {
+      const el = document.getElementById("lostBoardSearchInput");
+      if (el) el.value = "";
+      renderApprovedLostBoard();
+    };
+
+    window.resetLostBoardFilters = function() {
+      selectedLostBoardCategory = "전체";
+      document.querySelectorAll("#lostBoardCategoryTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === "전체");
+      });
+      const sEl = document.getElementById("lostBoardSearchInput");
+      if (sEl) sEl.value = "";
+      const pEl = document.getElementById("lostBoardPhotoOnlyCheck");
+      if (pEl) pEl.checked = false;
+      const uEl = document.getElementById("lostBoardUnfoundOnlyCheck");
+      if (uEl) uEl.checked = false;
+      const sortEl = document.getElementById("lostBoardSortSelect");
+      if (sortEl) sortEl.value = "newest";
+      renderApprovedLostBoard();
+    };
+
+    function renderApprovedLostBoard() {
+      const boardSearchVal = (document.getElementById("lostBoardSearchInput")?.value || "").trim().replace(/\s+/g, "").toLowerCase();
+      const boardSortVal = document.getElementById("lostBoardSortSelect")?.value || "newest";
+      const boardPhotoOnly = Boolean(document.getElementById("lostBoardPhotoOnlyCheck")?.checked);
+      const boardUnfoundOnly = Boolean(document.getElementById("lostBoardUnfoundOnlyCheck")?.checked);
+      const clearBtn = document.getElementById("lostBoardSearchClear");
+      if (clearBtn) clearBtn.classList.toggle("hidden", !boardSearchVal);
+
+      const totalApprovedList = allItems.filter(item => item.postType === "lostReport" && item.lostReportApproved === true);
+      const totalCount = totalApprovedList.length;
 
       const lostCountEl = document.getElementById("approvedLostCount");
-      if (lostCountEl) lostCountEl.textContent = approvedLost.length;
+      if (lostCountEl) lostCountEl.textContent = totalCount;
+      const lostInlineEl = document.getElementById("approvedLostCountInline");
+      if (lostInlineEl) lostInlineEl.textContent = totalCount;
+      const lostHeaderBadge = document.getElementById("lostBoardBadgeHeader");
+      if (lostHeaderBadge) lostHeaderBadge.textContent = totalCount;
+
+      let approvedLost = [...totalApprovedList];
+      if (selectedLostBoardCategory !== "전체") {
+        approvedLost = approvedLost.filter(item => item.category === selectedLostBoardCategory);
+      }
+      if (boardPhotoOnly) {
+        approvedLost = approvedLost.filter(item => Boolean(String(item.photoUrl || "").trim()));
+      }
+      if (boardUnfoundOnly) {
+        approvedLost = approvedLost.filter(item => !(item.foundTipCount > 0));
+      }
+      if (boardSearchVal) {
+        approvedLost = approvedLost.filter(item => {
+          const hay = `${item.itemName || ""} ${item.location || ""} ${item.lostWhen || ""} ${item.category || ""} ${item.memo || ""}`
+            .replace(/\s+/g, "")
+            .toLowerCase();
+          return hay.includes(boardSearchVal);
+        });
+      }
+
+      if (boardSortVal === "oldest") {
+        approvedLost.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+      } else if (boardSortVal === "tipped") {
+        approvedLost.sort((a, b) => ((b.foundTipCount || 0) - (a.foundTipCount || 0)) || ((b.createdAtMs || 0) - (a.createdAtMs || 0)));
+      } else {
+        approvedLost.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      }
+
+      const boardSummaryEl = document.getElementById("lostBoardResultSummary");
+      if (boardSummaryEl) {
+        boardSummaryEl.textContent = `검색·필터 결과: ${approvedLost.length}건 / 전체 게시 ${totalCount}건`;
+      }
 
       const lostGrid = document.getElementById("approvedLostBoardGrid");
       const lostEmpty = document.getElementById("approvedLostBoardEmpty");
@@ -2847,6 +2989,8 @@
           lostEmpty.classList.add("hidden");
           lostGrid.innerHTML = approvedLost.map(item => {
             const imgSrc = toThumbnailUrl(item.photoUrl || "");
+            const created = item.createdAtMs ? new Date(item.createdAtMs) : new Date();
+            const dateStr = `${created.getMonth() + 1}/${created.getDate()}`;
             const rawWhen = item.lostWhen || extractFieldFromMemo(item.memo, "분실시기") || "-";
             const safeName = maskStudentNameForPublic(item.itemName || "");
             const safeLoc = maskStudentNameForPublic(item.location || "-");
@@ -2854,20 +2998,25 @@
             const safeMemo = maskStudentNameForPublic(item.memo || "");
             const hasTipCls = (item.foundTipCount || 0) > 0 ? "found-reported-card" : "border-amber-200";
             return `
-              <article class="bg-white border ${hasTipCls} rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+              <article class="bg-white border ${hasTipCls} rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
                 <div>
                   ${imgSrc ? `
-                    <div class="relative h-40 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeName)}')">
-                      <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeName)}" loading="lazy" class="w-full h-full object-cover" />
+                    <div class="relative h-40 bg-slate-100 cursor-pointer group" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeName)}')">
+                      <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeName)}" loading="lazy" class="w-full h-full object-contain p-1.5 transition-transform duration-150 group-hover:scale-[1.03]" />
                       <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold">분실신고</span>
+                      <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-white/95 text-slate-700 text-[11px] font-bold border border-slate-200">${escapeHtml(item.category || "")}</span>
                     </div>
                   ` : `
                     <div class="px-3.5 pt-3 flex items-center justify-between">
                       <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">분실신고 · ${escapeHtml(item.category || "")}</span>
+                      <span class="text-[11px] text-slate-400">신고 ${dateStr}</span>
                     </div>
                   `}
-                  <div class="p-3.5 space-y-1">
-                    <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(safeName)}</h3>
+                  <div class="p-3.5 space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(safeName)}</h3>
+                      ${imgSrc ? `<span class="text-[11px] text-slate-400 shrink-0">신고 ${dateStr}</span>` : ""}
+                    </div>
                     <p class="text-xs text-slate-600">어디서: <strong>${escapeHtml(safeLoc)}</strong> · 언제: <strong>${escapeHtml(safeWhen)}</strong></p>
                     ${safeMemo ? `<p class="text-xs text-slate-500 break-words">${escapeHtml(safeMemo)}</p>` : ""}
                   </div>
@@ -3201,6 +3350,17 @@
         renderPublicFeed();
       });
     });
+
+    document.querySelectorAll("#lostBoardCategoryTabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#lostBoardCategoryTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedLostBoardCategory = btn.dataset.cat;
+        renderApprovedLostBoard();
+      });
+    });
+
+    document.getElementById("lostBoardSearchInput")?.addEventListener("input", renderApprovedLostBoard);
 
     document.querySelectorAll("#lostPhotoTypeGroup button").forEach(btn => {
       btn.addEventListener("click", () => {
