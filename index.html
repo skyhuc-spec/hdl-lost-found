@@ -172,7 +172,15 @@
           </select>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-700">📅 접수일 기간:</span>
+            <input id="publicFilterStartDate" type="date" onchange="renderPublicFeed()"
+              class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span class="text-slate-400">~</span>
+            <input id="publicFilterEndDate" type="date" onchange="renderPublicFeed()"
+              class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-slate-700 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
           <div class="flex flex-wrap items-center gap-3">
             <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
               <input id="publicPhotoOnlyCheck" type="checkbox" onchange="renderPublicFeed()" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
@@ -204,7 +212,7 @@
               <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-md">분실물 찾기 게시판</span>
               <span class="text-xs sm:text-sm font-extrabold text-slate-900">친구가 잃어버린 물건 목록도 확인해 보세요!</span>
             </div>
-            <p class="text-xs text-slate-600">현재 게시 중인 분실 신고 <strong><span id="approvedLostCountInline">0</span>건</strong> · 발견 시 학생안전부 전달 제보를 남길 수 있습니다.</p>
+            <p class="text-xs text-slate-600">현재 찾는 중인 분실 신고 <strong><span id="approvedLostCountInline">0</span>건</strong> · 발견 시 분실한 학생에게 직접 전달하거나 학생안전부로 전달해 주세요.</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" onclick="openLostBoardWithWrite()" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold transition">
@@ -218,22 +226,23 @@
       </div>
     </section>
 
-    <!-- 1-B. 전용 분실물 찾기 게시판 화면 -->
+    <!-- 1-B. 전용 분실물 신고 게시판 화면 -->
     <section id="viewLostBoard" class="hidden space-y-4">
       <div class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-md">분실물 찾기 게시판</span>
-            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">친구의 분실물을 찾아주세요!</h2>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 bg-amber-500 text-white text-[11px] font-bold rounded-md">분실물 신고 게시판</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">누가 어디서 무엇을 잃어버렸는지 확인하고 함께 찾아주세요!</h2>
           </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            관리자 승인 후 게시된 분실 신고 목록입니다. 교내에서 보거나 주웠다면 <strong>"찾았어요 (학생안전부 전달)"</strong> 버튼을 눌러 전달 방법과 발견 위치를 남겨주세요.
+          <p class="text-xs text-slate-700 leading-relaxed">
+            • 게시글의 <strong>누가 · 어디서 · 언제 · 무엇을</strong> 정보를 확인한 뒤, 교내에서 물건을 발견하면 <strong>분실한 학생에게 직접 전달</strong>하거나 <strong>학생안전부실로 전달</strong>하여 주인에게 돌아갈 수 있도록 도와주세요.<br class="hidden sm:inline" />
+            • 본 게시판은 자유롭게 운영되나, <strong>양식에 맞지 않거나 운영 규정에 어긋나는 게시글(장난·비방·보상 유도·개인정보 노출 등)은 관리자가 사전 통보 없이 임의로 삭제</strong>할 수 있습니다. <strong>(전화번호 입력 절대 금지)</strong>
           </p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <div class="bg-white/90 border border-amber-200 rounded-xl px-4 py-2 text-center">
-            <div class="text-[11px] text-slate-500 font-medium">게시 중</div>
-            <div class="text-xl font-extrabold text-amber-700"><span id="approvedLostCount">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">건</span></div>
+            <div class="text-[11px] text-slate-500 font-medium">찾는 중 / 전체</div>
+            <div class="text-lg font-extrabold text-amber-700"><span id="searchingLostCount">0</span><span class="text-xs font-semibold text-slate-400"> / </span><span id="approvedLostCount" class="text-sm font-bold text-slate-600">0</span><span class="text-xs font-semibold text-slate-500 ml-0.5">건</span></div>
           </div>
           <button type="button" id="toggleBoardWriteBtn" onclick="toggleInlineLostWritePanel()" class="px-3.5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
             ✏️ 글쓰기 (분실물 신고)
@@ -246,21 +255,28 @@
         <form id="inlineLostReportForm" onsubmit="handleInlineLostReportSubmit(event)" class="space-y-4">
           <div class="flex items-center justify-between border-b border-amber-200 pb-2.5">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">✏️ 분실물 찾기 게시글 작성</h3>
+              <h3 class="text-base font-extrabold text-slate-900">✏️ 분실물 신고 게시글 작성</h3>
               <p class="text-xs text-slate-600 mt-0.5">작성 후 등록하면 <strong>관리자 승인</strong>을 거쳐 게시판에 공개됩니다.</p>
             </div>
             <button type="button" onclick="toggleInlineLostWritePanel(false)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100">닫기 ✕</button>
           </div>
 
+          <div class="p-3 rounded-xl bg-white/90 border border-amber-300 text-xs text-slate-700 space-y-1">
+            <div class="font-extrabold text-amber-900">📌 작성 전 안내 및 운영 규정</div>
+            <p>• <strong>누가·어디서·언제·무엇을</strong> 잃어버렸는지 정확히 적어주셔야 발견한 친구나 학생안전부에서 전달할 수 있습니다.</p>
+            <p>• <strong>전화번호(휴대폰 번호 등 개인 연락처) 입력은 금지</strong>되어 있으며, 입력 시 자동으로 삭제됩니다.</p>
+            <p>• 자유롭게 이용할 수 있으나 <strong>양식에 맞지 않거나 운영 규정에 어긋나는 글은 관리자가 임의로 삭제</strong>할 수 있습니다.</p>
+          </div>
+
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">신고자 학번·이름 (관리자 확인용 · 게시판 미노출)</label>
-            <input id="inlineLostReporterStudent" type="text" placeholder="예: 20312 김철수 (관리자만 확인 가능)"
+            <label class="block text-xs font-bold text-slate-700 mb-1">1. 누가 잃어버렸나요? (학번·이름 — 직접 전달 및 확인용) <span class="text-rose-500">*</span></label>
+            <input id="inlineLostReporterStudent" type="text" required placeholder="예: 20312 김철수 (전화번호 입력 금지)"
               class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">1. 무엇을 잃어버렸나요? (물품명) <span class="text-rose-500">*</span></label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">2. 무엇을 잃어버렸나요? (물품명) <span class="text-rose-500">*</span></label>
               <input id="inlineLostItemName" type="text" required placeholder="예: 에어팟 프로, 체육복 상의"
                 class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </div>
@@ -278,22 +294,22 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">2. 언제 잃어버렸나요? <span class="text-rose-500">*</span></label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">3. 언제 잃어버렸나요? <span class="text-rose-500">*</span></label>
               <input id="inlineLostWhen" type="text" required placeholder="예: 오늘 점심시간, 3교시 후"
                 class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">3. 어디서 잃어버렸나요? <span class="text-rose-500">*</span></label>
+              <label class="block text-xs font-bold text-slate-700 mb-1">4. 어디서 잃어버렸나요? <span class="text-rose-500">*</span></label>
               <input id="inlineLostWhere" type="text" required placeholder="예: 본관 3층 복도, 급식실 앞"
                 class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">4. 물품 특징 / 메모</label>
-            <textarea id="inlineLostMemo" rows="2" placeholder="색상, 스티커·이니셜 등 특징을 적어주세요."
+            <label class="block text-xs font-bold text-slate-700 mb-1">5. 물품 특징 / 전달 메모 (전화번호 입력 금지)</label>
+            <textarea id="inlineLostMemo" rows="2" placeholder="색상, 스티커·이니셜 등 특징을 적어주세요. (전화번호·사례금·비난 표현 금지)"
               class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
-            <p id="inlineLostFilterNotice" class="hidden mt-1 text-[11px] font-semibold text-amber-700"></p>
+            <p id="inlineLostFilterNotice" class="hidden mt-1 text-[11px] font-semibold text-rose-700"></p>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -315,8 +331,22 @@
         </form>
       </div>
 
-      <!-- 게시판 전용 분류·검색·상태 필터 -->
+      <!-- 게시판 전용 보기 방식 · 분류 · 상태 · 검색 필터 (보관습득물 찾기와 통일) -->
       <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <span class="text-xs font-extrabold text-slate-700">👁️ 보기 방식 선택</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" id="lostBoardViewModeSwitch">
+            <button type="button" id="lostViewModePhotoBtn" data-mode="photo" onclick="setLostBoardViewMode('photo')"
+              class="px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition">
+              🖼️ 사진과 함께 보기
+            </button>
+            <button type="button" id="lostViewModeCompactBtn" data-mode="compact" onclick="setLostBoardViewMode('compact')"
+              class="px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition">
+              📋 목록만 보기
+            </button>
+          </div>
+        </div>
+
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="lostBoardCategoryTabs">
           <button type="button" data-cat="전체" class="chip-btn active shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">전체</button>
           <button type="button" data-cat="교복·체육복" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">교복·체육복</button>
@@ -329,14 +359,19 @@
         <div class="flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-            <input id="lostBoardSearchInput" type="text" placeholder="잃어버린 물품명, 분실 장소, 분실 시기, 특징으로 검색"
+            <input id="lostBoardSearchInput" type="text" placeholder="작성자(학번·이름), 잃어버린 물품명, 분실 장소, 분실 시기, 특징으로 검색"
               class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
             <button id="lostBoardSearchClear" type="button" onclick="clearLostBoardSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
           </div>
+          <select id="lostBoardProgressFilter" onchange="renderApprovedLostBoard()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="all">진행 상태: 전체</option>
+            <option value="searching">🔎 찾는 중만 보기</option>
+            <option value="found">✅ 찾음(완료)만 보기</option>
+          </select>
           <select id="lostBoardSortSelect" onchange="renderApprovedLostBoard()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="newest">최신 신고순</option>
+            <option value="searchingFirst">찾는 중 우선순</option>
             <option value="oldest">오래된 순</option>
-            <option value="tipped">제보 접수된 글 우선</option>
           </select>
         </div>
 
@@ -345,10 +380,6 @@
             <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
               <input id="lostBoardPhotoOnlyCheck" type="checkbox" onchange="renderApprovedLostBoard()" class="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
               <span>사진 있는 글만</span>
-            </label>
-            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer select-none">
-              <input id="lostBoardUnfoundOnlyCheck" type="checkbox" onchange="renderApprovedLostBoard()" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-              <span>아직 미발견(제보 없음)만</span>
             </label>
           </div>
           <div class="flex items-center gap-2">
@@ -362,7 +393,7 @@
       <div id="approvedLostBoardEmpty" class="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
         <div class="text-3xl">🔎</div>
         <p class="text-sm font-bold text-slate-700">조건에 맞는 분실물 신고 게시글이 없습니다.</p>
-        <p class="text-xs text-slate-500">잃어버린 물건이 있다면 상단의 <strong>[🔎 분실물 신고]</strong> 버튼을 눌러 등록해 보세요.</p>
+        <p class="text-xs text-slate-500">잃어버린 물건이 있다면 상단의 <strong>[✏️ 글쓰기 (분실물 신고)]</strong> 버튼을 눌러 등록해 보세요.</p>
       </div>
     </section>
 
@@ -505,14 +536,15 @@
     <!-- 2-B. 분실물 신고 화면 -->
     <section id="viewLostReport" class="hidden max-w-2xl mx-auto">
       <form id="lostReportForm" onsubmit="handleLostReportSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
-        <div class="border-b border-slate-100 pb-3">
+        <div class="border-b border-slate-100 pb-3 space-y-1.5">
           <h2 class="text-lg font-extrabold text-slate-900">🔎 분실물 신고</h2>
-          <p class="text-xs text-slate-500 mt-1">잃어버린 물건 정보를 남기면 <strong>관리자 승인 후 분실물 찾기 게시판</strong>에 게시됩니다. 보상 유도나 특정인 의심·비난 표현은 자동으로 걸러집니다.</p>
+          <p class="text-xs text-slate-600">누가·어디서·언제·무엇을 잃어버렸는지 남기면 <strong>관리자 승인 후 분실물 신고 게시판</strong>에 게시되어 친구들이 직접 전달하거나 학생안전부로 인계할 수 있습니다.</p>
+          <p class="text-[11px] text-rose-700 font-semibold">※ 자유 운영 게시판이나 양식 미준수·운영 규정 위반 게시글은 관리자가 임의로 삭제할 수 있으며, 전화번호 입력은 금지됩니다.</p>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">신고자 학번·이름 (관리자 확인용)</label>
-          <input id="lostReporterStudent" type="text" placeholder="예: 20312 김철수 (관리자만 확인 가능, 찾기 화면 미노출)"
+          <label class="block text-xs font-bold text-slate-700 mb-1">신고자 학번·이름 (직접 전달 및 확인용 · 전화번호 입력 금지) <span class="text-rose-500">*</span></label>
+          <input id="lostReporterStudent" type="text" required placeholder="예: 20312 김철수 (전화번호 입력 금지)"
             class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
 
@@ -610,11 +642,14 @@
       <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">학생안전부 관리자 모드</h2>
-          <p class="text-xs text-slate-500">습득물 관리대장 엑셀 다운로드, Google Drive 저장 위치 설정, 승인·반환 관리를 실행합니다.</p>
+          <p class="text-xs text-slate-500">습득물 직접 입고 등록, 관리대장 엑셀 다운로드, 승인·반환 및 게시판 관리를 실행합니다.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openAdminAddModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 hover:bg-blue-700 text-white shadow-sm flex items-center gap-1.5">
+            <span>📥 관리자 입고 등록</span>
+          </button>
           <button type="button" onclick="exportLedgerToExcel()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5">
-            <span>📊 습득물 관리대장 엑셀(.xlsx) 다운로드</span>
+            <span>📊 관리대장 엑셀(.xlsx)</span>
           </button>
           <button type="button" onclick="logoutAdmin()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
             로그아웃
@@ -622,291 +657,195 @@
         </div>
       </div>
 
-      <!-- 저장 공간(연결 웹앱·DB) 자유 전환 카드 -->
-      <div class="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-extrabold text-indigo-950">🔄 저장 공간 자유 전환 (코드 수정 없이 연결 변경)</h3>
-            <p class="text-xs text-slate-600 mt-0.5">
-              현재 실행 중인 앱은 그대로 두고, <strong>사진 저장용 Apps Script 웹앱 URL</strong>과 <strong>데이터베이스(Firebase) 설정</strong>을 언제든 바꿀 수 있습니다.
-            </p>
-          </div>
-          <span id="activeScriptBadge" class="text-[11px] font-mono bg-indigo-50 text-indigo-800 px-2.5 py-0.5 rounded-full border border-indigo-200">
-            기본 내장 Apps Script 사용 중
-          </span>
-        </div>
+      <!-- 상단 관리 도구 모음 (저장소·보안 설정 / 데이터 일괄 가져오기) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- 좌측: 저장소·연결 및 보안 설정 통합 카드 -->
+        <details class="bg-white border border-indigo-200 rounded-2xl shadow-sm group" open>
+          <summary class="px-4 py-3.5 cursor-pointer list-none flex items-center justify-between gap-2 select-none">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[11px] font-bold">환경·보안 설정</span>
+              <h3 class="text-sm font-extrabold text-slate-900">⚙️ 저장공간 전환 · 사진위치 · 관리자 비밀번호</h3>
+            </div>
+            <span class="text-xs font-bold text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
 
-        <div class="space-y-1.5">
-          <label class="block text-xs font-bold text-slate-700">사진 업로드·이름변경용 Google Apps Script 웹앱 URL</label>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="customAppsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec (비워 두면 기본 내장 URL 사용)"
-              class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
-            <button type="button" onclick="saveCustomAppsScriptUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shrink-0">
-              웹앱 URL 적용
-            </button>
-            <button type="button" onclick="resetCustomAppsScriptUrl()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold shrink-0">
-              기본값 복원
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500">
-            • 다른 선생님 계정이나 학교 공용 계정으로 새로 배포한 Apps Script 웹앱 URL(<code>.../exec</code>)을 넣으면 사진이 해당 계정의 Drive에 저장됩니다.
-          </p>
-        </div>
+          <div class="px-4 pb-4 pt-2 border-t border-slate-100 space-y-4">
+            <!-- 탭 버튼 -->
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200" id="adminSettingsTabBar">
+              <button type="button" data-tab="folder" onclick="switchAdminSettingsTab('folder')"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-sm transition">
+                📁 사진 저장 위치
+              </button>
+              <button type="button" data-tab="pin" onclick="switchAdminSettingsTab('pin')"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+                🔑 관리자 비밀번호
+              </button>
+              <button type="button" data-tab="storage" onclick="switchAdminSettingsTab('storage')"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+                🔄 저장 공간 전환
+              </button>
+            </div>
 
-        <div class="pt-2 border-t border-slate-100 space-y-1.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="block text-xs font-bold text-slate-700">데이터 저장소(Firebase Config JSON 또는 설정 값)</label>
-            <span id="customFirebaseBadge" class="text-[11px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
-              기본 프로젝트: lost-and-found-42c02
-            </span>
-          </div>
-          <textarea id="customFirebaseConfigInput" rows="3" placeholder='새 Firebase 프로젝트로 DB를 옮길 때만 입력하세요. 예: {"apiKey":"...","projectId":"...","appId":"..."} (비워 두면 기본 DB 사용)'
-            class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"></textarea>
-          <div class="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" onclick="resetCustomFirebaseConfig()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-              기본 DB 복원
-            </button>
-            <button type="button" onclick="saveCustomFirebaseConfig()" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
-              DB 설정 저장 (새로고침 적용)
-            </button>
-          </div>
-        </div>
-      </div>
+            <!-- 패널 1: 사진 저장 위치 -->
+            <div id="adminSettingsPanel_folder" class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-blue-950">Google Drive 저장 폴더 지정</span>
+                <span id="currentFolderBadge" class="text-[11px] font-mono bg-blue-50 text-blue-800 px-2.5 py-0.5 rounded-full border border-blue-200">
+                  현재: 내 Google Drive 바로 저장
+                </span>
+              </div>
+              <p class="text-xs text-slate-600">
+                비워 두면 Google Drive에 <strong>자동 생성 폴더(한들물빛중_분실물_사진)</strong>가 만들어져 저장됩니다.
+              </p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="driveFolderInput" type="text" placeholder="비워 두면 자동 폴더 저장 · 특정 폴더 링크/ID 입력 가능"
+                  class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
+                <button type="button" onclick="saveDriveFolderSetting()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shrink-0">
+                  저장 방식 적용
+                </button>
+              </div>
+            </div>
 
-      <!-- Google Drive 저장 위치 설정 카드 -->
-      <div class="bg-white border border-blue-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-blue-950">📁 사진 저장 위치 설정 (기본: 내 Google Drive 바로 저장)</h3>
-          <span id="currentFolderBadge" class="text-[11px] font-mono bg-blue-50 text-blue-800 px-2.5 py-0.5 rounded-full border border-blue-200">
-            현재: 내 Google Drive 바로 저장
-          </span>
-        </div>
-        <p class="text-xs text-slate-600">
-          비워 두면 Google Drive에 <strong>자동 생성 폴더(한들물빛중_분실물_사진)</strong>가 만들어져 저장됩니다. 특정 폴더로 지정하려면 폴더 링크 또는 ID를 입력하세요.
-        </p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="driveFolderInput" type="text" placeholder="비워 두면 내 드라이브 바로 저장 · 특정 폴더 링크/ID 입력 가능"
-            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
-          <button type="button" onclick="saveDriveFolderSetting()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shrink-0">
-            저장 방식 적용
-          </button>
-        </div>
-      </div>
+            <!-- 패널 2: 관리자 비밀번호 -->
+            <div id="adminSettingsPanel_pin" class="hidden space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-900">관리자 비밀번호 설정 및 변경</span>
+                <span class="text-[11px] text-slate-500">초기 비밀번호 없음 · 직접 설정</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="newAdminPinInput" type="password" placeholder="새 비밀번호 (4자 이상 권장)"
+                  class="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <input id="confirmAdminPinInput" type="password" placeholder="비밀번호 확인"
+                  class="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="resetAdminPin()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                  비밀번호 초기화
+                </button>
+                <button type="button" onclick="saveNewAdminPin()" class="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+                  비밀번호 저장
+                </button>
+              </div>
+            </div>
 
-      <!-- 관리자 비밀번호 설정 / 변경 카드 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-slate-900">🔑 관리자 비밀번호 설정 및 변경</h3>
-          <span class="text-[11px] text-slate-500">초기 비밀번호 없음 · 직접 설정한 비밀번호로만 접속</span>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="newAdminPinInput" type="password" placeholder="새 관리자 비밀번호 입력 (4자 이상 권장)"
-            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <input id="confirmAdminPinInput" type="password" placeholder="비밀번호 확인"
-            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button type="button" onclick="saveNewAdminPin()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shrink-0">
-            비밀번호 저장
-          </button>
-          <button type="button" onclick="resetAdminPin()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold shrink-0">
-            초기화
-          </button>
-        </div>
-      </div>
+            <!-- 패널 3: 저장 공간(Apps Script / Firebase) 전환 -->
+            <div id="adminSettingsPanel_storage" class="hidden space-y-3">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <label class="text-xs font-bold text-slate-700">Apps Script 웹앱 URL</label>
+                  <span id="activeScriptBadge" class="text-[10px] font-mono bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">
+                    기본 내장 Apps Script 사용 중
+                  </span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-1.5">
+                  <input id="customAppsScriptUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+                    class="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono" />
+                  <button type="button" onclick="saveCustomAppsScriptUrl()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
+                    적용
+                  </button>
+                  <button type="button" onclick="resetCustomAppsScriptUrl()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">
+                    복원
+                  </button>
+                </div>
+              </div>
 
-      <!-- 구글 시트 링크로 자동 가져오기 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <h3 class="text-sm font-extrabold text-slate-900">🔗 구글 시트 링크로 실제 행만 가져오기</h3>
-        <p class="text-xs text-slate-500">
-          구글 시트 URL을 넣으면 실제 입력된 행만 읽어서 등록합니다. (빈 행이나 없는 항목은 생성하지 않습니다.)
-        </p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="sheetUrlInput" type="text" placeholder="https://docs.google.com/spreadsheets/d/.../edit"
-            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button id="sheetImportBtn" type="button" onclick="handleImportFromSheetUrl()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shrink-0">
-            시트에서 가져오기
-          </button>
-        </div>
-        <div id="sheetImportStatus" class="text-xs text-slate-500"></div>
-      </div>
-
-      <!-- 웹페이지(.html) 파일 업로드 등록 -->
-      <div class="bg-white border border-indigo-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-indigo-950">🌐 웹페이지(.html, .htm) 파일 업로드 일괄 등록</h3>
-          <span class="text-[11px] text-indigo-700 font-semibold">HTML 내 이미지(data:image / 링크) 자동 추출</span>
-        </div>
-        <p class="text-xs text-slate-600">
-          구글 시트에서 <strong>파일 → 다운로드 → 웹페이지(.html)</strong>로 내려받은 파일을 선택하면 표 행과 함께 포함된 이미지까지 읽어서 등록합니다.
-        </p>
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-          <input id="htmlFileInput" type="file" accept=".html,.htm,text/html"
-            onchange="handleHtmlFileUpload(event)"
-            class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 border border-slate-200 rounded-xl bg-slate-50 p-1.5" />
-        </div>
-        <div id="htmlFileStatus" class="text-xs text-slate-500"></div>
-      </div>
-
-      <!-- 시트 파일(.xlsx, .xls, .csv) 직접 업로드 등록 -->
-      <div class="bg-white border border-emerald-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-emerald-950">📂 시트 파일(.xlsx, .xls, .csv) 업로드 일괄 등록</h3>
-          <span class="text-[11px] text-emerald-700 font-semibold">복붙 줄바꿈 오류 방지 · A~N열 자동 인식</span>
-        </div>
-        <p class="text-xs text-slate-600">
-          구글 시트에서 <strong>파일 → 다운로드 → Microsoft Excel(.xlsx)</strong> 또는 <strong>쉼표로 구분된 값(.csv)</strong>으로 내려받은 파일을 그대로 선택하세요.
-        </p>
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
-          <input id="sheetFileInput" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
-            onchange="handleSheetFileUpload(event)"
-            class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 border border-slate-200 rounded-xl bg-slate-50 p-1.5" />
-        </div>
-        <div id="sheetFileStatus" class="text-xs text-slate-500"></div>
-      </div>
-
-      <!-- 기존 시트 데이터 직접 붙여넣기 일괄 등록 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-        <h3 class="text-sm font-extrabold text-slate-900">📋 시트 데이터 직접 붙여넣기 (빈 행 제외 실제 행만 등록)</h3>
-        <textarea id="bulkPasteInput" rows="3" placeholder="시트에서 복사한 실제 데이터 행만 붙여넣으세요."
-          class="w-full p-3 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        <div class="flex items-center justify-between gap-2">
-          <span id="bulkImportStatus" class="text-xs text-slate-500"></span>
-          <button id="bulkImportBtn" type="button" onclick="handleBulkImportSheetRows()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold">
-            붙여넣기 일괄 등록
-          </button>
-        </div>
-      </div>
-
-      <!-- 관리자 직접 입고 등록 -->
-      <form id="adminAddForm" onsubmit="handleAdminDirectAdd(event)" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
-        <div class="border-b border-slate-100 pb-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">📥 관리자 직접 입고 등록</h3>
-            <p class="text-xs text-slate-500 mt-0.5">습득물 신고 화면과 동일한 방식으로 빠르게 선택해 즉시 보관 중 목록에 등록합니다.</p>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">승인 없이 즉시 공개</span>
-        </div>
-
-        <div class="space-y-2">
-          <label class="block text-xs font-bold text-slate-700">1. 물품 사진 (선택 사항)</label>
-          <div class="flex flex-wrap items-center gap-3">
-            <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs sm:text-sm font-bold hover:bg-slate-900 shadow-sm">
-              <span>📷 사진 촬영 / 선택</span>
-              <input id="adminPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'admin')" />
-            </label>
-            <span id="adminPhotoStatus" class="text-xs text-slate-500">자동 압축 후 내 Google Drive에 저장됩니다.</span>
-          </div>
-          <div id="adminPhotoPreviewWrap" class="hidden relative w-40 h-40 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 mt-2">
-            <img id="adminPhotoPreview" src="" alt="관리자 사진 미리보기" class="w-full h-full object-cover" />
-            <button type="button" onclick="clearPhoto('admin')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/75 text-white text-xs flex items-center justify-center">✕</button>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <label class="block text-xs font-bold text-slate-700">2. 분류 선택 <span class="text-rose-500">*</span></label>
-          <input type="hidden" id="adminCategory" value="교복·체육복" />
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="adminCategoryGroup">
-            <button type="button" data-cat="교복·체육복" class="chip-btn active py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">👕 교복·체육복</button>
-            <button type="button" data-cat="사복·외투" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">🧥 사복·외투</button>
-            <button type="button" data-cat="전자기기·귀중품" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">🎧 전자기기·귀중품</button>
-            <button type="button" data-cat="학용품·잡화" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">✏️ 학용품·잡화</button>
-            <button type="button" data-cat="현금" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">💵 현금</button>
-          </div>
-        </div>
-
-        <div id="adminClothingQuickPanel" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-blue-900">⚡ 교복·의류 빠른 선택</span>
-            <button type="button" onclick="resetAdminQuickChips()" class="text-[11px] text-slate-500 underline">초기화</button>
-          </div>
-
-          <div class="space-y-1">
-            <div class="text-[11px] font-bold text-slate-600">품목</div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-group="item" data-val="교복 상의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 상의</button>
-              <button type="button" data-group="item" data-val="교복 하의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 하의</button>
-              <button type="button" data-group="item" data-val="가디건" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">가디건</button>
-              <button type="button" data-group="item" data-val="조끼" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">조끼</button>
-              <button type="button" data-group="item" data-val="체육복 상의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">체육복 상의</button>
-              <button type="button" data-group="item" data-val="체육복 하의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">체육복 하의</button>
-              <button type="button" data-group="item" data-val="후드집업" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">후드집업</button>
-              <button type="button" data-group="item" data-val="외투/점퍼" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">외투/점퍼</button>
+              <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <label class="text-xs font-bold text-slate-700">Firebase DB Config JSON</label>
+                  <span id="customFirebaseBadge" class="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                    기본 프로젝트: lost-and-found-42c02
+                  </span>
+                </div>
+                <textarea id="customFirebaseConfigInput" rows="2" placeholder='{"apiKey":"...","projectId":"...","appId":"..."}'
+                  class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"></textarea>
+                <div class="flex items-center justify-end gap-2">
+                  <button type="button" onclick="resetCustomFirebaseConfig()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                    기본 DB 복원
+                  </button>
+                  <button type="button" onclick="saveCustomFirebaseConfig()" class="px-3.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+                    DB 설정 저장
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
+        </details>
 
-          <div class="space-y-1">
-            <div class="text-[11px] font-bold text-slate-600">교복 브랜드 (7개사)</div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-group="brand" data-val="스마트" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스마트</button>
-              <button type="button" data-group="brand" data-val="쎈텐" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">쎈텐</button>
-              <button type="button" data-group="brand" data-val="스쿨룩스" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스쿨룩스</button>
-              <button type="button" data-group="brand" data-val="아이비클럽" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">아이비클럽</button>
-              <button type="button" data-group="brand" data-val="어니스티교복왕" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">어니스티교복왕</button>
-              <button type="button" data-group="brand" data-val="엘리트" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">엘리트</button>
-              <button type="button" data-group="brand" data-val="오이텐" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">오이텐</button>
+        <!-- 우측: 데이터 일괄 가져오기 통합 카드 -->
+        <details class="bg-white border border-emerald-200 rounded-2xl shadow-sm group" open>
+          <summary class="px-4 py-3.5 cursor-pointer list-none flex items-center justify-between gap-2 select-none">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold">데이터 가져오기</span>
+              <h3 class="text-sm font-extrabold text-slate-900">📥 시트 링크 · 엑셀/CSV · HTML · 붙여넣기</h3>
+            </div>
+            <span class="text-xs font-bold text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+
+          <div class="px-4 pb-4 pt-2 border-t border-slate-100 space-y-4">
+            <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200" id="adminImportTabBar">
+              <button type="button" data-tab="sheetUrl" onclick="switchAdminImportTab('sheetUrl')"
+                class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold bg-white text-slate-900 shadow-sm transition">
+                🔗 시트 링크
+              </button>
+              <button type="button" data-tab="excel" onclick="switchAdminImportTab('excel')"
+                class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+                📂 엑셀·CSV
+              </button>
+              <button type="button" data-tab="html" onclick="switchAdminImportTab('html')"
+                class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+                🌐 웹(.html)
+              </button>
+              <button type="button" data-tab="paste" onclick="switchAdminImportTab('paste')"
+                class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+                📋 붙여넣기
+              </button>
+            </div>
+
+            <!-- 가져오기 1: 구글 시트 링크 -->
+            <div id="adminImportPanel_sheetUrl" class="space-y-2">
+              <p class="text-xs text-slate-600">구글 시트 URL을 넣으면 실제 입력된 행만 읽어서 등록합니다.</p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="sheetUrlInput" type="text" placeholder="https://docs.google.com/spreadsheets/d/.../edit"
+                  class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button id="sheetImportBtn" type="button" onclick="handleImportFromSheetUrl()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0">
+                  시트 가져오기
+                </button>
+              </div>
+              <div id="sheetImportStatus" class="text-xs text-slate-500"></div>
+            </div>
+
+            <!-- 가져오기 2: 엑셀/CSV -->
+            <div id="adminImportPanel_excel" class="hidden space-y-2">
+              <p class="text-xs text-slate-600">시트에서 내려받은 <strong>.xlsx, .xls, .csv</strong> 파일을 선택하면 A~N열을 자동 인식합니다.</p>
+              <input id="sheetFileInput" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+                onchange="handleSheetFileUpload(event)"
+                class="block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 border border-slate-200 rounded-xl bg-slate-50 p-1.5" />
+              <div id="sheetFileStatus" class="text-xs text-slate-500"></div>
+            </div>
+
+            <!-- 가져오기 3: 웹페이지(.html) -->
+            <div id="adminImportPanel_html" class="hidden space-y-2">
+              <p class="text-xs text-slate-600">시트에서 <strong>웹페이지(.html)</strong>로 저장한 파일을 올리면 포함된 이미지까지 추출해 등록합니다.</p>
+              <input id="htmlFileInput" type="file" accept=".html,.htm,text/html"
+                onchange="handleHtmlFileUpload(event)"
+                class="block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 border border-slate-200 rounded-xl bg-slate-50 p-1.5" />
+              <div id="htmlFileStatus" class="text-xs text-slate-500"></div>
+            </div>
+
+            <!-- 가져오기 4: 직접 붙여넣기 -->
+            <div id="adminImportPanel_paste" class="hidden space-y-2">
+              <textarea id="bulkPasteInput" rows="2" placeholder="시트에서 복사한 실제 데이터 행만 붙여넣으세요."
+                class="w-full p-2.5 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+              <div class="flex items-center justify-between gap-2">
+                <span id="bulkImportStatus" class="text-xs text-slate-500"></span>
+                <button id="bulkImportBtn" type="button" onclick="handleBulkImportSheetRows()" class="px-4 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold">
+                  붙여넣기 일괄 등록
+                </button>
+              </div>
             </div>
           </div>
-
-          <div class="space-y-1">
-            <div class="text-[11px] font-bold text-slate-600">사이즈</div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" data-group="size" data-val="85" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">85</button>
-              <button type="button" data-group="size" data-val="90" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">90</button>
-              <button type="button" data-group="size" data-val="95" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">95</button>
-              <button type="button" data-group="size" data-val="100" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">100</button>
-              <button type="button" data-group="size" data-val="105" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">105</button>
-              <button type="button" data-group="size" data-val="110" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">110</button>
-              <button type="button" data-group="size" data-val="115" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">115</button>
-              <button type="button" data-group="size" data-val="120" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">120</button>
-              <button type="button" data-group="size" data-val="S" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">S</button>
-              <button type="button" data-group="size" data-val="M" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">M</button>
-              <button type="button" data-group="size" data-val="L" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">L</button>
-              <button type="button" data-group="size" data-val="XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">XL</button>
-              <button type="button" data-group="size" data-val="2XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">2XL</button>
-              <button type="button" data-group="size" data-val="Free" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">Free</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">3. 물품명 (직접 입력 가능) <span class="text-rose-500">*</span></label>
-            <input id="adminItemName" type="text" required placeholder="예: 엘리트 교복 상의 105"
-              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">4. 습득 장소 <span class="text-rose-500">*</span></label>
-            <input id="adminLocation" type="text" required placeholder="예: 학생안전부실 앞, 운동장"
-              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <div class="flex flex-wrap gap-1 mt-1.5" id="adminLocationQuickChips">
-              <button type="button" onclick="setAdminQuickLocation('학생안전부실 앞')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">학생안전부실 앞</button>
-              <button type="button" onclick="setAdminQuickLocation('급식실')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">급식실</button>
-              <button type="button" onclick="setAdminQuickLocation('체육관')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">체육관</button>
-              <button type="button" onclick="setAdminQuickLocation('운동장')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">운동장</button>
-              <button type="button" onclick="setAdminQuickLocation('본관 복도')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">본관 복도</button>
-              <button type="button" onclick="setAdminQuickLocation('교실')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">교실</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">5. 이름표 여부</label>
-            <select id="adminHasName" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white">
-              <option value="없음">이름표 없음</option>
-              <option value="있음">이름표 있음(관리자 확인용)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">6. 특징 / 메모</label>
-            <input id="adminMemo" type="text" placeholder="예: 네이비 색상, 2학년 3반 표기"
-              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-
-        <button id="adminSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold shadow-sm">
-          보관 목록에 바로 등록
-        </button>
-      </form>
+        </details>
+      </div>
 
       <!-- 대기 중 목록 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
@@ -999,43 +938,149 @@
     </section>
   </main>
 
-  <!-- '찾았어요 (학생안전부 전달)' 안내 모달 -->
-  <div id="foundNoticeModal" onclick="closeFoundNoticeModal()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-amber-200">
-      <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-amber-600 text-white text-xs font-extrabold">학생안전부 전달 안내</span>
-          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">찾았어요! 전달 방법</h3>
+  <!-- 관리자 직접 입고 등록 팝업 모달 -->
+  <div id="adminAddModal" onclick="closeAdminAddModal()" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto">
+    <form id="adminAddForm" onclick="event.stopPropagation()" onsubmit="handleAdminDirectAdd(event)"
+      class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
+      <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">📥 관리자 직접 입고 등록</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">승인 없이 즉시 공개</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">습득물을 빠르게 선택해 즉시 보관 중 목록에 등록합니다.</p>
         </div>
-        <button type="button" onclick="closeFoundNoticeModal()" class="text-slate-500 hover:text-slate-800 font-bold text-sm">✕</button>
+        <button type="button" onclick="closeAdminAddModal()" class="px-2.5 py-1 rounded-lg text-slate-500 hover:bg-slate-200 font-bold text-sm">✕</button>
       </div>
-      <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
-        <p id="foundNoticeItemSummary" class="font-extrabold text-slate-900 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
-        <p>
-          친구의 분실물을 발견하셨다면 물건을 훼손하지 말고 <strong>학생안전부실</strong>(또는 학생안전부실 앞 임시 보관함)로 직접 전달해 주세요.
-        </p>
-        <p class="text-xs text-slate-600">
-          • 전달 시 발견 장소와 시간을 함께 알려주시면 주인을 찾는 데 큰 도움이 됩니다.<br />
-          • 금전·귀중품·전자기기는 지체 없이 학생안전부실에 직접 인계해 주세요.
-        </p>
-        <div class="pt-2 border-t border-slate-200 space-y-2">
-          <div class="text-xs font-extrabold text-emerald-800">📌 발견 위치·전달 메모 남기기 (선택 · 관리자 확인용)</div>
-          <input id="foundSpotInput" type="text" placeholder="예: 본관 2층 복도, 2교시 끝난 직후"
-            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <input id="foundReporterInput" type="text" placeholder="제보자 학번·이름 또는 익명 (예: 10304 / 익명)"
-            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <p id="foundReportStatus" class="text-[11px] font-semibold text-emerald-700"></p>
+
+      <div class="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">1. 물품 사진 (선택 사항)</label>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 text-white text-xs sm:text-sm font-bold hover:bg-slate-900 shadow-sm">
+              <span>📷 사진 촬영 / 선택</span>
+              <input id="adminPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'admin')" />
+            </label>
+            <span id="adminPhotoStatus" class="text-xs text-slate-500">자동 압축 후 내 Google Drive에 저장됩니다.</span>
+          </div>
+          <div id="adminPhotoPreviewWrap" class="hidden relative w-36 h-36 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 mt-2">
+            <img id="adminPhotoPreview" src="" alt="관리자 사진 미리보기" class="w-full h-full object-cover" />
+            <button type="button" onclick="clearPhoto('admin')" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/75 text-white text-xs flex items-center justify-center">✕</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">2. 분류 선택 <span class="text-rose-500">*</span></label>
+          <input type="hidden" id="adminCategory" value="교복·체육복" />
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="adminCategoryGroup">
+            <button type="button" data-cat="교복·체육복" class="chip-btn active py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">👕 교복·체육복</button>
+            <button type="button" data-cat="사복·외투" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">🧥 사복·외투</button>
+            <button type="button" data-cat="전자기기·귀중품" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">🎧 전자기기·귀중품</button>
+            <button type="button" data-cat="학용품·잡화" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">✏️ 학용품·잡화</button>
+            <button type="button" data-cat="현금" class="chip-btn py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">💵 현금</button>
+          </div>
+        </div>
+
+        <div id="adminClothingQuickPanel" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-blue-900">⚡ 교복·의류 빠른 선택</span>
+            <button type="button" onclick="resetAdminQuickChips()" class="text-[11px] text-slate-500 underline">초기화</button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-600">품목</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-group="item" data-val="교복 상의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 상의</button>
+              <button type="button" data-group="item" data-val="교복 하의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 하의</button>
+              <button type="button" data-group="item" data-val="가디건" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">가디건</button>
+              <button type="button" data-group="item" data-val="조끼" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">조끼</button>
+              <button type="button" data-group="item" data-val="체육복 상의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">체육복 상의</button>
+              <button type="button" data-group="item" data-val="체육복 하의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">체육복 하의</button>
+              <button type="button" data-group="item" data-val="후드집업" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">후드집업</button>
+              <button type="button" data-group="item" data-val="외투/점퍼" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">외투/점퍼</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-600">교복 브랜드 (7개사)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-group="brand" data-val="스마트" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스마트</button>
+              <button type="button" data-group="brand" data-val="쎈텐" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">쎈텐</button>
+              <button type="button" data-group="brand" data-val="스쿨룩스" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스쿨룩스</button>
+              <button type="button" data-group="brand" data-val="아이비클럽" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">아이비클럽</button>
+              <button type="button" data-group="brand" data-val="어니스티교복왕" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">어니스티교복왕</button>
+              <button type="button" data-group="brand" data-val="엘리트" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">엘리트</button>
+              <button type="button" data-group="brand" data-val="오이텐" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">오이텐</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold text-slate-600">사이즈</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-group="size" data-val="85" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">85</button>
+              <button type="button" data-group="size" data-val="90" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">90</button>
+              <button type="button" data-group="size" data-val="95" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">95</button>
+              <button type="button" data-group="size" data-val="100" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">100</button>
+              <button type="button" data-group="size" data-val="105" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">105</button>
+              <button type="button" data-group="size" data-val="110" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">110</button>
+              <button type="button" data-group="size" data-val="115" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">115</button>
+              <button type="button" data-group="size" data-val="120" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">120</button>
+              <button type="button" data-group="size" data-val="S" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">S</button>
+              <button type="button" data-group="size" data-val="M" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">M</button>
+              <button type="button" data-group="size" data-val="L" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">L</button>
+              <button type="button" data-group="size" data-val="XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">XL</button>
+              <button type="button" data-group="size" data-val="2XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">2XL</button>
+              <button type="button" data-group="size" data-val="Free" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">Free</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">3. 물품명 (직접 입력 가능) <span class="text-rose-500">*</span></label>
+            <input id="adminItemName" type="text" required placeholder="예: 엘리트 교복 상의 105"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">4. 습득 장소 <span class="text-rose-500">*</span></label>
+            <input id="adminLocation" type="text" required placeholder="예: 학생안전부실 앞, 운동장"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <div class="flex flex-wrap gap-1 mt-1.5" id="adminLocationQuickChips">
+              <button type="button" onclick="setAdminQuickLocation('학생안전부실 앞')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">학생안전부실 앞</button>
+              <button type="button" onclick="setAdminQuickLocation('급식실')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">급식실</button>
+              <button type="button" onclick="setAdminQuickLocation('체육관')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">체육관</button>
+              <button type="button" onclick="setAdminQuickLocation('운동장')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">운동장</button>
+              <button type="button" onclick="setAdminQuickLocation('본관 복도')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">본관 복도</button>
+              <button type="button" onclick="setAdminQuickLocation('교실')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-[11px] text-slate-600 border border-slate-200">교실</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">5. 이름표 여부</label>
+            <select id="adminHasName" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white">
+              <option value="없음">이름표 없음</option>
+              <option value="있음">이름표 있음(관리자 확인용)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">6. 특징 / 메모</label>
+            <input id="adminMemo" type="text" placeholder="예: 네이비 색상, 2학년 3반 표기"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
         </div>
       </div>
-      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-        <button type="button" id="submitFoundTipBtn" onclick="submitStudentFoundTip()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
-          발견 제보 남기기
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeAdminAddModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
+          취소
         </button>
-        <button type="button" onclick="closeFoundNoticeModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold">
-          확인했습니다
+        <button id="adminSubmitBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+          보관 목록에 바로 등록
         </button>
       </div>
-    </div>
+    </form>
   </div>
 
   <!-- 관리자 습득물 상세/수정 모달 -->
@@ -1441,11 +1486,24 @@
         }
       }
 
+      const phonePatterns = [
+        /01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g,
+        /0\d{1,2}[-\s.]\d{3,4}[-\s.]\d{4}/g,
+        /(?:전화번호|연락처|폰번호|휴대폰|핸드폰|카톡아이디|카톡ID)\s*[:：]?\s*[0-9a-zA-Z_-]+/gi
+      ];
+
+      for (const pat of phonePatterns) {
+        if (pat.test(text)) {
+          reasons.push("전화번호·연락처 입력 금지(자동 제거)");
+          text = text.replace(pat, "");
+        }
+      }
+
       text = text.replace(/\s{2,}/g, " ").trim();
       return {
         cleanedText: text,
         changed: reasons.length > 0,
-        notice: reasons.length > 0 ? `중립성·보상 표현 필터 적용: ${Array.from(new Set(reasons)).join(", ")}` : ""
+        notice: reasons.length > 0 ? `입력 제한 안내: ${Array.from(new Set(reasons)).join(", ")}` : ""
       };
     }
 
@@ -1544,66 +1602,56 @@
       document.getElementById("lostPhotoStatus").textContent = "첨부하지 않아도 등록할 수 있습니다.";
     };
 
-    let activeFoundTargetDocId = "";
-
-    window.openFoundNoticeModal = function(itemName, locationText, whenText, docId = "") {
-      activeFoundTargetDocId = String(docId || "");
-      const summary = [
-        itemName ? `물품: ${itemName}` : "",
-        locationText ? `장소: ${locationText}` : "",
-        whenText ? `시기: ${whenText}` : ""
-      ].filter(Boolean).join(" · ");
-      document.getElementById("foundNoticeItemSummary").textContent = summary || "분실물 정보";
-      const spotEl = document.getElementById("foundSpotInput");
-      const repEl = document.getElementById("foundReporterInput");
-      const stEl = document.getElementById("foundReportStatus");
-      if (spotEl) spotEl.value = "";
-      if (repEl) repEl.value = "";
-      if (stEl) stEl.textContent = "";
-      document.getElementById("foundNoticeModal").classList.remove("hidden");
-    };
-
-    window.closeFoundNoticeModal = function() {
-      activeFoundTargetDocId = "";
-      document.getElementById("foundNoticeModal").classList.add("hidden");
-    };
-
-    window.submitStudentFoundTip = async function() {
-      const spotVal = filterNeutralityAndRewardText((document.getElementById("foundSpotInput")?.value || "").trim()).cleanedText;
-      const repVal = filterNeutralityAndRewardText((document.getElementById("foundReporterInput")?.value || "").trim()).cleanedText;
-      const stEl = document.getElementById("foundReportStatus");
-      const btn = document.getElementById("submitFoundTipBtn");
-
-      if (!spotVal && !repVal && !activeFoundTargetDocId) {
-        if (stEl) stEl.textContent = "발견 위치나 제보 내용을 입력해 주세요.";
-        return;
-      }
-
-      if (btn) btn.disabled = true;
+    window.toggleLostReportFoundStatus = async function(docId) {
+      const target = allItems.find(i => i.id === docId);
+      if (!target) return;
+      const currentlyFound = Boolean(target.lostFoundCompleted || target.status === "찾음(완료)");
+      const nextFound = !currentlyFound;
+      const confirmMsg = nextFound
+        ? "이 분실물을 '찾음(완료)' 상태로 변경할까요?\n(물건을 돌려받았거나 학생안전부로 전달 완료된 경우 눌러주세요.)"
+        : "이 게시글을 다시 '찾는 중' 상태로 되돌릴까요?";
+      if (!confirm(confirmMsg)) return;
       try {
-        const tipSummary = [
-          spotVal ? `발견위치/시각: ${spotVal}` : "학생안전부 전달 제보",
-          repVal ? `제보자: ${repVal}` : ""
-        ].filter(Boolean).join(" · ");
-
-        if (activeFoundTargetDocId) {
-          const target = allItems.find(i => i.id === activeFoundTargetDocId);
-          const prevTips = Array.isArray(target?.foundTips) ? target.foundTips : [];
-          await updateDoc(doc(db, "lostItems", activeFoundTargetDocId), {
-            foundTipCount: prevTips.length + 1,
-            lastFoundTipText: tipSummary,
-            lastFoundTipAtMs: Date.now(),
-            foundTips: [...prevTips, { text: tipSummary, atMs: Date.now() }]
-          });
-        }
-        if (stEl) {
-          stEl.textContent = "제보가 전달되었습니다! 학생안전부에서 확인합니다.";
-        }
+        await updateDoc(doc(db, "lostItems", docId), {
+          lostFoundCompleted: nextFound,
+          status: nextFound ? "찾음(완료)" : "찾는 중",
+          foundCompletedAtMs: nextFound ? Date.now() : null
+        });
       } catch (err) {
-        if (stEl) stEl.textContent = "제보 전송 오류: " + err.message;
-      } finally {
-        if (btn) btn.disabled = false;
+        alert("상태 변경 중 오류가 발생했습니다: " + err.message);
       }
+    };
+
+    window.openAdminAddModal = function() {
+      document.getElementById("adminAddModal")?.classList.remove("hidden");
+    };
+
+    window.closeAdminAddModal = function() {
+      document.getElementById("adminAddModal")?.classList.add("hidden");
+    };
+
+    window.switchAdminSettingsTab = function(tabKey) {
+      ["folder", "pin", "storage"].forEach(k => {
+        document.getElementById(`adminSettingsPanel_${k}`)?.classList.toggle("hidden", k !== tabKey);
+      });
+      document.querySelectorAll("#adminSettingsTabBar button").forEach(btn => {
+        const isActive = btn.dataset.tab === tabKey;
+        btn.className = isActive
+          ? "px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-sm transition"
+          : "px-2.5 py-1.5 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
+      });
+    };
+
+    window.switchAdminImportTab = function(tabKey) {
+      ["sheetUrl", "excel", "html", "paste"].forEach(k => {
+        document.getElementById(`adminImportPanel_${k}`)?.classList.toggle("hidden", k !== tabKey);
+      });
+      document.querySelectorAll("#adminImportTabBar button").forEach(btn => {
+        const isActive = btn.dataset.tab === tabKey;
+        btn.className = isActive
+          ? "px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold bg-white text-slate-900 shadow-sm transition"
+          : "px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold text-slate-600 hover:text-slate-900 transition";
+      });
     };
 
     window.approveLostReportItem = async function(docId) {
@@ -1687,30 +1735,33 @@
       const rawMemo = document.getElementById("inlineLostMemo").value.trim();
       const category = document.getElementById("inlineLostCategory").value;
 
+      const reporterFilter = filterNeutralityAndRewardText(rawReporter);
       const nameFilter = filterNeutralityAndRewardText(rawName);
       const whenFilter = filterNeutralityAndRewardText(rawWhen);
       const whereFilter = filterNeutralityAndRewardText(rawWhere);
       const memoFilter = filterNeutralityAndRewardText(rawMemo);
 
+      const cleanReporter = reporterFilter.cleanedText;
       const cleanName = nameFilter.cleanedText;
       const cleanWhen = whenFilter.cleanedText;
       const cleanWhere = whereFilter.cleanedText;
       const cleanMemo = memoFilter.cleanedText;
 
       const noticeEl = document.getElementById("inlineLostFilterNotice");
-      if (nameFilter.changed || whenFilter.changed || whereFilter.changed || memoFilter.changed) {
+      if (reporterFilter.changed || nameFilter.changed || whenFilter.changed || whereFilter.changed || memoFilter.changed) {
+        if (document.getElementById("inlineLostReporterStudent")) document.getElementById("inlineLostReporterStudent").value = cleanReporter;
         document.getElementById("inlineLostItemName").value = cleanName;
         document.getElementById("inlineLostWhen").value = cleanWhen;
         document.getElementById("inlineLostWhere").value = cleanWhere;
         document.getElementById("inlineLostMemo").value = cleanMemo;
-        noticeEl.textContent = memoFilter.notice || nameFilter.notice || whenFilter.notice || whereFilter.notice || "중립성·보상 표현 필터가 적용되었습니다.";
+        noticeEl.textContent = reporterFilter.notice || memoFilter.notice || nameFilter.notice || whenFilter.notice || whereFilter.notice || "입력 제한 필터가 적용되었습니다.";
         noticeEl.classList.remove("hidden");
       } else {
         noticeEl.classList.add("hidden");
       }
 
-      if (!cleanName || !cleanWhen || !cleanWhere) {
-        alert("무엇을 · 언제 · 어디서 잃어버렸는지 모두 입력해 주세요.");
+      if (!cleanReporter || !cleanName || !cleanWhen || !cleanWhere) {
+        alert("누가(학번·이름) · 무엇을 · 언제 · 어디서 잃어버렸는지 모두 입력해 주세요.");
         return;
       }
 
@@ -1738,7 +1789,6 @@
           cleanMemo
         ].filter(Boolean).join(" / ");
 
-        const cleanReporter = filterNeutralityAndRewardText(rawReporter).cleanedText;
         await addDoc(itemsCol, {
           itemNumber: null,
           postType: "lostReport",
@@ -1779,31 +1829,34 @@
       const rawMemo = document.getElementById("lostMemo").value.trim();
       const category = document.getElementById("lostCategory").value;
 
+      const reporterFilter = filterNeutralityAndRewardText(rawReporter);
       const nameFilter = filterNeutralityAndRewardText(rawName);
       const whenFilter = filterNeutralityAndRewardText(rawWhen);
       const whereFilter = filterNeutralityAndRewardText(rawWhere);
       const memoFilter = filterNeutralityAndRewardText(rawMemo);
 
+      const cleanReporter = reporterFilter.cleanedText;
       const cleanName = nameFilter.cleanedText;
       const cleanWhen = whenFilter.cleanedText;
       const cleanWhere = whereFilter.cleanedText;
       const cleanMemo = memoFilter.cleanedText;
 
-      const anyFiltered = nameFilter.changed || whenFilter.changed || whereFilter.changed || memoFilter.changed;
+      const anyFiltered = reporterFilter.changed || nameFilter.changed || whenFilter.changed || whereFilter.changed || memoFilter.changed;
       const noticeEl = document.getElementById("lostFilterNotice");
       if (anyFiltered) {
+        if (document.getElementById("lostReporterStudent")) document.getElementById("lostReporterStudent").value = cleanReporter;
         document.getElementById("lostItemName").value = cleanName;
         document.getElementById("lostWhen").value = cleanWhen;
         document.getElementById("lostWhere").value = cleanWhere;
         document.getElementById("lostMemo").value = cleanMemo;
-        noticeEl.textContent = memoFilter.notice || nameFilter.notice || whenFilter.notice || whereFilter.notice || "중립성·보상 표현 필터가 적용되었습니다.";
+        noticeEl.textContent = reporterFilter.notice || memoFilter.notice || nameFilter.notice || whenFilter.notice || whereFilter.notice || "입력 제한 필터가 적용되었습니다.";
         noticeEl.classList.remove("hidden");
       } else {
         noticeEl.classList.add("hidden");
       }
 
-      if (!cleanName || !cleanWhen || !cleanWhere) {
-        alert("무엇을 · 언제 · 어디서 잃어버렸는지 모두 입력해 주세요.");
+      if (!cleanReporter || !cleanName || !cleanWhen || !cleanWhere) {
+        alert("누가(학번·이름) · 무엇을 · 언제 · 어디서 잃어버렸는지 모두 입력해 주세요.");
         return;
       }
 
@@ -1835,7 +1888,6 @@
           cleanMemo
         ].filter(Boolean).join(" / ");
 
-        const cleanReporter = filterNeutralityAndRewardText(rawReporter).cleanedText;
         await addDoc(itemsCol, {
           itemNumber: null,
           postType: "lostReport",
@@ -2891,6 +2943,7 @@
         clearPhoto("admin");
         resetAdminQuickChips();
         document.getElementById("adminClothingQuickPanel")?.classList.remove("hidden");
+        closeAdminAddModal();
         alert(`#${nextNumber}번 물품이 보관 목록에 등록되었습니다.`);
       } catch (err) {
         alert("입고 등록 실패: " + err.message);
@@ -3002,6 +3055,10 @@
       });
       const searchEl = document.getElementById("publicSearchInput");
       if (searchEl) searchEl.value = "";
+      const startEl = document.getElementById("publicFilterStartDate");
+      if (startEl) startEl.value = "";
+      const endEl = document.getElementById("publicFilterEndDate");
+      if (endEl) endEl.value = "";
       const photoCheck = document.getElementById("publicPhotoOnlyCheck");
       if (photoCheck) photoCheck.checked = false;
       const expCheck = document.getElementById("publicExpiringOnlyCheck");
@@ -3016,6 +3073,10 @@
       const sortVal = document.getElementById("publicSortSelect").value;
       const photoOnly = Boolean(document.getElementById("publicPhotoOnlyCheck")?.checked);
       const expiringOnly = Boolean(document.getElementById("publicExpiringOnlyCheck")?.checked);
+      const startVal = (document.getElementById("publicFilterStartDate")?.value || "").trim();
+      const endVal = (document.getElementById("publicFilterEndDate")?.value || "").trim();
+      const startMs = startVal ? new Date(startVal + "T00:00:00").getTime() : null;
+      const endMs = endVal ? new Date(endVal + "T23:59:59.999").getTime() : null;
       document.getElementById("publicSearchClear").classList.toggle("hidden", !searchVal);
 
       let storedList = allItems.filter(item => item.postType !== "lostReport" && item.status === "보관중");
@@ -3024,6 +3085,14 @@
 
       if (selectedPublicCategory !== "전체") {
         storedList = storedList.filter(item => item.category === selectedPublicCategory);
+      }
+
+      if (startMs !== null) {
+        storedList = storedList.filter(item => Number(item.createdAtMs || 0) >= startMs);
+      }
+
+      if (endMs !== null) {
+        storedList = storedList.filter(item => Number(item.createdAtMs || 0) <= endMs);
       }
 
       if (photoOnly) {
@@ -3151,6 +3220,32 @@
     }
 
     let selectedLostBoardCategory = "전체";
+    let lostBoardViewMode = "photo";
+
+    function syncLostBoardViewModeButtons() {
+      const photoBtn = document.getElementById("lostViewModePhotoBtn");
+      const compactBtn = document.getElementById("lostViewModeCompactBtn");
+      if (photoBtn) {
+        photoBtn.className = lostBoardViewMode === "photo"
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition"
+          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
+      }
+      if (compactBtn) {
+        compactBtn.className = lostBoardViewMode === "compact"
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition"
+          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
+      }
+    }
+
+    window.setLostBoardViewMode = function(mode) {
+      lostBoardViewMode = mode === "compact" ? "compact" : "photo";
+      syncLostBoardViewModeButtons();
+      renderApprovedLostBoard();
+    };
+
+    function isLostReportFound(item) {
+      return Boolean(item?.lostFoundCompleted || item?.status === "찾음(완료)");
+    }
 
     window.clearLostBoardSearch = function() {
       const el = document.getElementById("lostBoardSearchInput");
@@ -3167,8 +3262,8 @@
       if (sEl) sEl.value = "";
       const pEl = document.getElementById("lostBoardPhotoOnlyCheck");
       if (pEl) pEl.checked = false;
-      const uEl = document.getElementById("lostBoardUnfoundOnlyCheck");
-      if (uEl) uEl.checked = false;
+      const progEl = document.getElementById("lostBoardProgressFilter");
+      if (progEl) progEl.value = "all";
       const sortEl = document.getElementById("lostBoardSortSelect");
       if (sortEl) sortEl.value = "newest";
       renderApprovedLostBoard();
@@ -3177,34 +3272,40 @@
     function renderApprovedLostBoard() {
       const boardSearchVal = (document.getElementById("lostBoardSearchInput")?.value || "").trim().replace(/\s+/g, "").toLowerCase();
       const boardSortVal = document.getElementById("lostBoardSortSelect")?.value || "newest";
+      const boardProgressVal = document.getElementById("lostBoardProgressFilter")?.value || "all";
       const boardPhotoOnly = Boolean(document.getElementById("lostBoardPhotoOnlyCheck")?.checked);
-      const boardUnfoundOnly = Boolean(document.getElementById("lostBoardUnfoundOnlyCheck")?.checked);
       const clearBtn = document.getElementById("lostBoardSearchClear");
       if (clearBtn) clearBtn.classList.toggle("hidden", !boardSearchVal);
 
       const totalApprovedList = allItems.filter(item => item.postType === "lostReport" && item.lostReportApproved === true);
       const totalCount = totalApprovedList.length;
+      const searchingCount = totalApprovedList.filter(item => !isLostReportFound(item)).length;
 
       const lostCountEl = document.getElementById("approvedLostCount");
       if (lostCountEl) lostCountEl.textContent = totalCount;
+      const searchingCountEl = document.getElementById("searchingLostCount");
+      if (searchingCountEl) searchingCountEl.textContent = searchingCount;
       const lostInlineEl = document.getElementById("approvedLostCountInline");
-      if (lostInlineEl) lostInlineEl.textContent = totalCount;
+      if (lostInlineEl) lostInlineEl.textContent = searchingCount;
       const lostHeaderBadge = document.getElementById("lostBoardBadgeHeader");
-      if (lostHeaderBadge) lostHeaderBadge.textContent = totalCount;
+      if (lostHeaderBadge) lostHeaderBadge.textContent = searchingCount;
 
       let approvedLost = [...totalApprovedList];
       if (selectedLostBoardCategory !== "전체") {
         approvedLost = approvedLost.filter(item => item.category === selectedLostBoardCategory);
       }
+      if (boardProgressVal === "searching") {
+        approvedLost = approvedLost.filter(item => !isLostReportFound(item));
+      } else if (boardProgressVal === "found") {
+        approvedLost = approvedLost.filter(item => isLostReportFound(item));
+      }
       if (boardPhotoOnly) {
         approvedLost = approvedLost.filter(item => Boolean(String(item.photoUrl || "").trim()));
       }
-      if (boardUnfoundOnly) {
-        approvedLost = approvedLost.filter(item => !(item.foundTipCount > 0));
-      }
       if (boardSearchVal) {
         approvedLost = approvedLost.filter(item => {
-          const hay = `${item.itemName || ""} ${item.location || ""} ${item.lostWhen || ""} ${item.category || ""} ${item.memo || ""}`
+          const ownerText = item.reporterStudent || item.finderStudent || "";
+          const hay = `${ownerText} ${item.itemName || ""} ${item.location || ""} ${item.lostWhen || ""} ${item.category || ""} ${item.memo || ""}`
             .replace(/\s+/g, "")
             .toLowerCase();
           return hay.includes(boardSearchVal);
@@ -3213,20 +3314,25 @@
 
       if (boardSortVal === "oldest") {
         approvedLost.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
-      } else if (boardSortVal === "tipped") {
-        approvedLost.sort((a, b) => ((b.foundTipCount || 0) - (a.foundTipCount || 0)) || ((b.createdAtMs || 0) - (a.createdAtMs || 0)));
+      } else if (boardSortVal === "searchingFirst") {
+        approvedLost.sort((a, b) => (Number(isLostReportFound(a)) - Number(isLostReportFound(b))) || ((b.createdAtMs || 0) - (a.createdAtMs || 0)));
       } else {
         approvedLost.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
       }
 
       const boardSummaryEl = document.getElementById("lostBoardResultSummary");
       if (boardSummaryEl) {
-        boardSummaryEl.textContent = `검색·필터 결과: ${approvedLost.length}건 / 전체 게시 ${totalCount}건`;
+        boardSummaryEl.textContent = `검색·필터 결과: ${approvedLost.length}건 (찾는 중 ${searchingCount}건 / 전체 ${totalCount}건)`;
       }
 
       const lostGrid = document.getElementById("approvedLostBoardGrid");
       const lostEmpty = document.getElementById("approvedLostBoardEmpty");
       if (lostGrid && lostEmpty) {
+        const isCompactMode = lostBoardViewMode === "compact";
+        lostGrid.className = isCompactMode
+          ? "grid grid-cols-1 divide-y divide-slate-200 bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm"
+          : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+
         if (approvedLost.length === 0) {
           lostGrid.innerHTML = "";
           lostEmpty.classList.remove("hidden");
@@ -3237,51 +3343,105 @@
             const created = item.createdAtMs ? new Date(item.createdAtMs) : new Date();
             const dateStr = `${created.getMonth() + 1}/${created.getDate()}`;
             const rawWhen = item.lostWhen || extractFieldFromMemo(item.memo, "분실시기") || "-";
-            const safeName = maskStudentNameForPublic(item.itemName || "");
-            const safeLoc = maskStudentNameForPublic(item.location || "-");
-            const safeWhen = maskStudentNameForPublic(rawWhen);
-            const safeMemo = maskStudentNameForPublic(item.memo || "");
-            const hasTipCls = (item.foundTipCount || 0) > 0 ? "found-reported-card" : "border-amber-200";
+            const rawOwner = (item.reporterStudent || item.finderStudent || "").trim() || "작성자 미기재";
+            const safeOwner = filterNeutralityAndRewardText(rawOwner).cleanedText || "작성자 미기재";
+            const safeName = filterNeutralityAndRewardText(item.itemName || "").cleanedText;
+            const safeLoc = filterNeutralityAndRewardText(item.location || "-").cleanedText;
+            const safeWhen = filterNeutralityAndRewardText(rawWhen).cleanedText;
+            const safeMemo = filterNeutralityAndRewardText(item.memo || "").cleanedText;
+            const isFound = isLostReportFound(item);
+
+            const statusBadgeHtml = isFound
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">✅ 찾음(완료)</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold">🔎 찾는 중</span>`;
+
+            const toggleBtnHtml = isFound
+              ? `<button type="button" onclick="toggleLostReportFoundStatus('${escapeHtml(item.id)}')"
+                   class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-bold transition">
+                   ↩️ 찾는 중으로 변경
+                 </button>`
+              : `<button type="button" onclick="toggleLostReportFoundStatus('${escapeHtml(item.id)}')"
+                   class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-sm transition">
+                   ✅ 찾음(완료) 표시
+                 </button>`;
+
+            const adminDelHtml = isAdminLoggedIn
+              ? `<button type="button" onclick="deleteItemDoc('${escapeHtml(item.id)}')" title="관리자 권한으로 규정 위반/양식 미준수 게시글 삭제"
+                   class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-sm transition shrink-0">
+                   🗑️ 삭제
+                 </button>`
+              : "";
+
+            if (isCompactMode) {
+              return `
+                <article class="p-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isFound ? "bg-emerald-50/40" : "hover:bg-amber-50/30"}">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeName)}')"` : "disabled"}
+                      title="${imgSrc ? "클릭하면 사진이 크게 열립니다" : "사진 없음"}"
+                      class="w-12 h-12 rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center shrink-0 overflow-hidden ${imgSrc ? "cursor-pointer hover:ring-2 hover:ring-amber-400" : "cursor-default"}">
+                      ${imgSrc
+                        ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeName)}" loading="lazy" class="w-full h-full object-contain p-0.5" />`
+                        : `<span class="text-[10px] text-slate-400 font-semibold">무사진</span>`
+                      }
+                    </button>
+                    <div class="min-w-0 space-y-0.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        ${statusBadgeHtml}
+                        <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold">${escapeHtml(item.category || "")}</span>
+                        <h3 class="text-sm font-extrabold ${isFound ? "text-slate-500 line-through" : "text-slate-900"} truncate">${escapeHtml(safeName)}</h3>
+                      </div>
+                      <p class="text-xs text-slate-700 truncate">
+                        누가: <strong>${escapeHtml(safeOwner)}</strong> · 어디서: <strong>${escapeHtml(safeLoc)}</strong> · 언제: <strong>${escapeHtml(safeWhen)}</strong> · 등록 ${dateStr}
+                      </p>
+                      ${safeMemo ? `<p class="text-[11px] text-slate-500 truncate">${escapeHtml(safeMemo)}</p>` : ""}
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-end gap-1.5 shrink-0">
+                    ${imgSrc ? `<button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeName)}')" class="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">🔍 사진</button>` : ""}
+                    ${toggleBtnHtml}
+                    ${adminDelHtml}
+                  </div>
+                </article>
+              `;
+            }
+
             return `
-              <article class="bg-white border ${hasTipCls} rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+              <article class="bg-white border ${isFound ? "found-reported-card" : "border-amber-200"} rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
                 <div>
-                  ${imgSrc ? `
-                    <div class="relative h-40 bg-slate-100 cursor-pointer group" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeName)}')">
-                      <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeName)}" loading="lazy" class="w-full h-full object-contain p-1.5 transition-transform duration-150 group-hover:scale-[1.03]" />
-                      <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold">분실신고</span>
-                      <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-white/95 text-slate-700 text-[11px] font-bold border border-slate-200">${escapeHtml(item.category || "")}</span>
-                    </div>
-                  ` : `
-                    <div class="px-3.5 pt-3 flex items-center justify-between">
-                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">분실신고 · ${escapeHtml(item.category || "")}</span>
-                      <span class="text-[11px] text-slate-400">신고 ${dateStr}</span>
-                    </div>
-                  `}
-                  <div class="p-3.5 space-y-1.5">
+                  <div class="relative h-40 bg-slate-50 border-b border-slate-100 flex items-center justify-center p-2 ${imgSrc ? "cursor-pointer group" : ""}"
+                    ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeName)}')"` : ""}>
+                    ${imgSrc
+                      ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeName)}" loading="lazy" class="max-h-full max-w-full object-contain rounded-lg transition-transform duration-150 group-hover:scale-[1.03]" />`
+                      : `<div class="w-full h-full flex flex-col items-center justify-center text-slate-400 text-xs gap-1"><span>🔎</span><span>사진 미첨부 게시글</span></div>`
+                    }
+                    <div class="absolute top-2 left-2">${statusBadgeHtml}</div>
+                    <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-white/95 text-slate-700 text-[11px] font-bold border border-slate-200">
+                      ${escapeHtml(item.category || "")}
+                    </span>
+                    ${imgSrc ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/70 text-white text-[10px] font-semibold">🔍 클릭해 확대</span>` : ""}
+                  </div>
+                  <div class="p-3.5 space-y-2">
                     <div class="flex items-start justify-between gap-2">
-                      <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(safeName)}</h3>
-                      ${imgSrc ? `<span class="text-[11px] text-slate-400 shrink-0">신고 ${dateStr}</span>` : ""}
+                      <h3 class="text-sm font-extrabold ${isFound ? "text-slate-500 line-through" : "text-slate-900"}">${escapeHtml(safeName)}</h3>
+                      <span class="text-[11px] text-slate-400 shrink-0">등록 ${dateStr}</span>
                     </div>
-                    <p class="text-xs text-slate-600">어디서: <strong>${escapeHtml(safeLoc)}</strong> · 언제: <strong>${escapeHtml(safeWhen)}</strong></p>
-                    ${safeMemo ? `<p class="text-xs text-slate-500 break-words">${escapeHtml(safeMemo)}</p>` : ""}
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 space-y-1">
+                      <div>👤 <strong>누가:</strong> ${escapeHtml(safeOwner)}</div>
+                      <div>📍 <strong>어디서:</strong> ${escapeHtml(safeLoc)}</div>
+                      <div>🕒 <strong>언제:</strong> ${escapeHtml(safeWhen)}</div>
+                    </div>
+                    ${safeMemo ? `<p class="text-xs text-slate-600 break-words">${escapeHtml(safeMemo)}</p>` : ""}
                   </div>
                 </div>
-                <div class="px-3.5 pb-3.5 space-y-1.5">
-                  ${(item.foundTipCount || 0) > 0
-                    ? `<div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✅ '찾았어요' 제보 ${item.foundTipCount}건 접수됨${item.lastFoundTipText ? ` (${escapeHtml(item.lastFoundTipText)})` : ""}</div>`
-                    : ""
-                  }
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="openFoundNoticeModal('${escapeHtml(safeName)}', '${escapeHtml(safeLoc)}', '${escapeHtml(safeWhen)}', '${escapeHtml(item.id)}')"
-                      class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
-                      찾았어요 (학생안전부 전달)
-                    </button>
-                    ${isAdminLoggedIn ? `
-                      <button type="button" onclick="deleteItemDoc('${escapeHtml(item.id)}')" title="관리자 권한으로 게시글 삭제"
-                        class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition shrink-0">
-                        🗑️ 삭제
-                      </button>
-                    ` : ""}
+                <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-100 space-y-2">
+                  <p class="text-[11px] text-slate-500">
+                    ${isFound
+                      ? "🎉 주인에게 전달 또는 확인이 완료된 물품입니다."
+                      : "💡 발견 시 <strong>" + escapeHtml(safeOwner) + "</strong> 학생에게 직접 주거나 <strong>학생안전부</strong>로 전달해 주세요."}
+                  </p>
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="flex-1 flex justify-end">${toggleBtnHtml}</div>
+                    ${adminDelHtml}
                   </div>
                 </div>
               </article>
@@ -3513,7 +3673,7 @@
                     ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 shrink-0">무사진</div>`}
                     <div class="min-w-0 space-y-0.5">
                       <div class="text-xs sm:text-sm font-extrabold text-slate-900">
-                        <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[11px] mr-1">게시중</span>
+                        <span class="px-1.5 py-0.5 rounded ${isLostReportFound(item) ? "bg-emerald-600" : "bg-amber-500"} text-white text-[11px] mr-1">${isLostReportFound(item) ? "찾음(완료)" : "찾는 중"}</span>
                         [${escapeHtml(item.category || "미분류")}] ${escapeHtml(item.itemName || "")}
                       </div>
                       <div class="text-xs text-slate-700">분실장소: <strong>${escapeHtml(item.location || "-")}</strong> · 분실시기: <strong>${escapeHtml(rawWhen)}</strong> · 신고자 학번·이름: <strong>${escapeHtml(reporterInfo)}</strong> · 등록: ${escapeHtml(dt)}</div>
