@@ -280,6 +280,23 @@
         </div>
       </div>
 
+      <!-- 관리자 비밀번호 설정 / 변경 카드 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-slate-900">🔑 관리자 비밀번호 설정 및 변경</h3>
+          <span class="text-[11px] text-slate-500">초기 비밀번호 없음 · 직접 설정한 비밀번호로만 접속</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="newAdminPinInput" type="password" placeholder="새 관리자 비밀번호 입력 (4자 이상 권장)"
+            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="confirmAdminPinInput" type="password" placeholder="비밀번호 확인"
+            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button type="button" onclick="saveNewAdminPin()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shrink-0">
+            비밀번호 저장
+          </button>
+        </div>
+      </div>
+
       <!-- 구글 시트 링크로 자동 가져오기 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
         <h3 class="text-sm font-extrabold text-slate-900">🔗 구글 시트 링크로 실제 행만 가져오기</h3>
@@ -419,8 +436,6 @@
       appId: "1:310529875886:web:8a9739a27e3bbb82b4723f"
     };
 
-    const ADMIN_PASSWORD = "Hdl2026!";
-
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const itemsCol = collection(db, "lostItems");
@@ -429,6 +444,7 @@
 
     let allItems = [];
     let activeDriveFolderId = "";
+    let configuredAdminPinHash = "";
     let selectedPublicCategory = "전체";
     let selectedReportCategory = "교복·체육복";
     let quickSelection = { item: "", brand: "", size: "" };
@@ -438,9 +454,19 @@
     };
     let isAdminLoggedIn = false;
 
+    async function hashPin(pinText) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode("hdl_lost_found_pin::" + String(pinText || "").trim());
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
     onSnapshot(settingsDocRef, (snap) => {
-      if (snap.exists() && snap.data().driveFolderId) {
-        activeDriveFolderId = snap.data().driveFolderId;
+      const data = snap.exists() ? snap.data() : {};
+      configuredAdminPinHash = data.adminPinHash || "";
+
+      if (data.driveFolderId) {
+        activeDriveFolderId = data.driveFolderId;
         document.getElementById("driveFolderInput").value = activeDriveFolderId;
         document.getElementById("currentFolderBadge").textContent =
           `현재 폴더 ID: ${activeDriveFolderId.slice(0, 8)}...${activeDriveFolderId.slice(-4)}`;
@@ -724,20 +750,84 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    window.handleAdminNavClick = function() {
+    window.handleAdminNavClick = async function() {
       if (isAdminLoggedIn) {
         switchMainView("admin");
         return;
       }
-      const inputPass = prompt("학생안전부 관리자 암호를 입력하세요.");
+
+      if (!configuredAdminPinHash) {
+        const firstPin = prompt("초기 관리자 비밀번호가 아직 설정되지 않았습니다.\n사용할 새 관리자 비밀번호를 설정해 주세요.");
+        if (firstPin === null) return;
+        const cleanFirst = firstPin.trim();
+        if (!cleanFirst) {
+          alert("비밀번호를 입력해 주세요.");
+          return;
+        }
+        const secondPin = prompt("비밀번호를 한 번 더 입력해 주세요.");
+        if (secondPin === null) return;
+        if (cleanFirst !== secondPin.trim()) {
+          alert("비밀번호가 서로 일치하지 않습니다. 다시 시도해 주세요.");
+          return;
+        }
+        try {
+          const pinHash = await hashPin(cleanFirst);
+          await setDoc(settingsDocRef, {
+            adminPinHash: pinHash,
+            pinUpdatedAtMs: Date.now()
+          }, { merge: true });
+          configuredAdminPinHash = pinHash;
+          isAdminLoggedIn = true;
+          document.getElementById("adminLockIcon").textContent = "🔓";
+          alert("관리자 비밀번호가 설정되었습니다.");
+          switchMainView("admin");
+          renderAdminLists();
+        } catch (err) {
+          alert("비밀번호 저장 실패: " + err.message);
+        }
+        return;
+      }
+
+      const inputPass = prompt("학생안전부 관리자 비밀번호를 입력하세요.");
       if (inputPass === null) return;
-      if (inputPass.trim() === ADMIN_PASSWORD) {
+      const inputHash = await hashPin(inputPass);
+      if (inputHash === configuredAdminPinHash) {
         isAdminLoggedIn = true;
         document.getElementById("adminLockIcon").textContent = "🔓";
         switchMainView("admin");
         renderAdminLists();
       } else {
-        alert("암호가 일치하지 않습니다.");
+        alert("비밀번호가 일치하지 않습니다.");
+      }
+    };
+
+    window.saveNewAdminPin = async function() {
+      const pinEl = document.getElementById("newAdminPinInput");
+      const confirmEl = document.getElementById("confirmAdminPinInput");
+      const nextPin = (pinEl.value || "").trim();
+      const confirmPin = (confirmEl.value || "").trim();
+
+      if (!nextPin) {
+        alert("새 관리자 비밀번호를 입력해 주세요.");
+        return;
+      }
+      if (nextPin !== confirmPin) {
+        alert("비밀번호와 비밀번호 확인이 일치하지 않습니다.");
+        return;
+      }
+
+      try {
+        const pinHash = await hashPin(nextPin);
+        await setDoc(settingsDocRef, {
+          adminPinHash: pinHash,
+          pinUpdatedAtMs: Date.now()
+        }, { merge: true });
+        configuredAdminPinHash = pinHash;
+        pinEl.value = "";
+        confirmEl.value = "";
+        alert("관리자 비밀번호가 저장되었습니다.");
+      } catch (err) {
+        alert("비밀번호 변경 실패: " + err.message);
       }
     };
 
