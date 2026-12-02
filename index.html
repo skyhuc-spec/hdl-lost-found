@@ -2969,8 +2969,17 @@
     };
 
     window.deleteItemDoc = async function(docId) {
-      if (!confirm("해당 기록을 완전히 삭제하시겠습니까?")) return;
-      await deleteDoc(doc(db, "lostItems", docId));
+      if (!docId) return;
+      if (!confirm("해당 게시글/기록을 완전히 삭제하시겠습니까?")) return;
+      try {
+        await deleteDoc(doc(db, "lostItems", docId));
+        allItems = allItems.filter(i => i.id !== docId);
+        selectedStoredIds.delete(docId);
+        renderPublicFeed();
+        updateBadgesAndAdmin();
+      } catch (err) {
+        alert("삭제 중 오류가 발생했습니다: " + err.message);
+      }
     };
 
     const qItems = query(itemsCol, orderBy("createdAtMs", "desc"));
@@ -3612,7 +3621,7 @@
               </div>
               <div onclick="event.stopPropagation()" class="flex items-center gap-2 shrink-0">
                 <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold text-slate-700">수정</button>
-                <button type="button" onclick="deleteItemDoc('${item.id}')" class="text-[11px] text-slate-400 hover:text-rose-600 px-1.5">기록삭제</button>
+                <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">삭제</button>
               </div>
             </div>
           `;
