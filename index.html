@@ -37,6 +37,10 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .found-reported-card {
+      border-color: #10b981 !important;
+      background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 42%);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -856,8 +860,19 @@
           • 전달 시 발견 장소와 시간을 함께 알려주시면 주인을 찾는 데 큰 도움이 됩니다.<br />
           • 금전·귀중품·전자기기는 지체 없이 학생안전부실에 직접 인계해 주세요.
         </p>
+        <div class="pt-2 border-t border-slate-200 space-y-2">
+          <div class="text-xs font-extrabold text-emerald-800">📌 발견 위치·전달 메모 남기기 (선택 · 관리자 확인용)</div>
+          <input id="foundSpotInput" type="text" placeholder="예: 본관 2층 복도, 2교시 끝난 직후"
+            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="foundReporterInput" type="text" placeholder="제보자 학번·이름 또는 익명 (예: 10304 / 익명)"
+            class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <p id="foundReportStatus" class="text-[11px] font-semibold text-emerald-700"></p>
+        </div>
       </div>
-      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" id="submitFoundTipBtn" onclick="submitStudentFoundTip()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+          발견 제보 남기기
+        </button>
         <button type="button" onclick="closeFoundNoticeModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold">
           확인했습니다
         </button>
@@ -1371,18 +1386,66 @@
       document.getElementById("lostPhotoStatus").textContent = "첨부하지 않아도 등록할 수 있습니다.";
     };
 
-    window.openFoundNoticeModal = function(itemName, locationText, whenText) {
+    let activeFoundTargetDocId = "";
+
+    window.openFoundNoticeModal = function(itemName, locationText, whenText, docId = "") {
+      activeFoundTargetDocId = String(docId || "");
       const summary = [
         itemName ? `물품: ${itemName}` : "",
         locationText ? `장소: ${locationText}` : "",
         whenText ? `시기: ${whenText}` : ""
       ].filter(Boolean).join(" · ");
       document.getElementById("foundNoticeItemSummary").textContent = summary || "분실물 정보";
+      const spotEl = document.getElementById("foundSpotInput");
+      const repEl = document.getElementById("foundReporterInput");
+      const stEl = document.getElementById("foundReportStatus");
+      if (spotEl) spotEl.value = "";
+      if (repEl) repEl.value = "";
+      if (stEl) stEl.textContent = "";
       document.getElementById("foundNoticeModal").classList.remove("hidden");
     };
 
     window.closeFoundNoticeModal = function() {
+      activeFoundTargetDocId = "";
       document.getElementById("foundNoticeModal").classList.add("hidden");
+    };
+
+    window.submitStudentFoundTip = async function() {
+      const spotVal = filterNeutralityAndRewardText((document.getElementById("foundSpotInput")?.value || "").trim()).cleanedText;
+      const repVal = filterNeutralityAndRewardText((document.getElementById("foundReporterInput")?.value || "").trim()).cleanedText;
+      const stEl = document.getElementById("foundReportStatus");
+      const btn = document.getElementById("submitFoundTipBtn");
+
+      if (!spotVal && !repVal && !activeFoundTargetDocId) {
+        if (stEl) stEl.textContent = "발견 위치나 제보 내용을 입력해 주세요.";
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      try {
+        const tipSummary = [
+          spotVal ? `발견위치/시각: ${spotVal}` : "학생안전부 전달 제보",
+          repVal ? `제보자: ${repVal}` : ""
+        ].filter(Boolean).join(" · ");
+
+        if (activeFoundTargetDocId) {
+          const target = allItems.find(i => i.id === activeFoundTargetDocId);
+          const prevTips = Array.isArray(target?.foundTips) ? target.foundTips : [];
+          await updateDoc(doc(db, "lostItems", activeFoundTargetDocId), {
+            foundTipCount: prevTips.length + 1,
+            lastFoundTipText: tipSummary,
+            lastFoundTipAtMs: Date.now(),
+            foundTips: [...prevTips, { text: tipSummary, atMs: Date.now() }]
+          });
+        }
+        if (stEl) {
+          stEl.textContent = "제보가 전달되었습니다! 학생안전부에서 확인합니다.";
+        }
+      } catch (err) {
+        if (stEl) stEl.textContent = "제보 전송 오류: " + err.message;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
 
     window.approveLostReportItem = async function(docId) {
@@ -2789,8 +2852,9 @@
             const safeLoc = maskStudentNameForPublic(item.location || "-");
             const safeWhen = maskStudentNameForPublic(rawWhen);
             const safeMemo = maskStudentNameForPublic(item.memo || "");
+            const hasTipCls = (item.foundTipCount || 0) > 0 ? "found-reported-card" : "border-amber-200";
             return `
-              <article class="bg-white border border-amber-200 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+              <article class="bg-white border ${hasTipCls} rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
                 <div>
                   ${imgSrc ? `
                     <div class="relative h-40 bg-slate-100 cursor-pointer" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeName)}')">
@@ -2808,8 +2872,12 @@
                     ${safeMemo ? `<p class="text-xs text-slate-500 break-words">${escapeHtml(safeMemo)}</p>` : ""}
                   </div>
                 </div>
-                <div class="px-3.5 pb-3.5">
-                  <button type="button" onclick="openFoundNoticeModal('${escapeHtml(safeName)}', '${escapeHtml(safeLoc)}', '${escapeHtml(safeWhen)}')"
+                <div class="px-3.5 pb-3.5 space-y-1.5">
+                  ${(item.foundTipCount || 0) > 0
+                    ? `<div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1">✅ '찾았어요' 제보 ${item.foundTipCount}건 접수됨${item.lastFoundTipText ? ` (${escapeHtml(item.lastFoundTipText)})` : ""}</div>`
+                    : ""
+                  }
+                  <button type="button" onclick="openFoundNoticeModal('${escapeHtml(safeName)}', '${escapeHtml(safeLoc)}', '${escapeHtml(safeWhen)}', '${escapeHtml(item.id)}')"
                     class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">
                     찾았어요 (학생안전부 전달)
                   </button>
@@ -3044,7 +3112,7 @@
                 ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[11px] text-slate-400 shrink-0">무사진</div>`}
                 <div class="min-w-0 space-y-0.5">
                   <div class="text-xs sm:text-sm font-extrabold text-slate-900">
-                    <span class="px-1.5 py-0.5 rounded ${isLostPost ? "bg-amber-600 text-white" : "bg-amber-200/80 text-amber-950"} text-[11px] mr-1">${isLostPost ? "분실신고 승인대기" : escapeHtml(item.status || "대기중")}</span>
+                    <span class="px-1.5 py-0.5 rounded ${isLostPost ? "bg-amber-600 text-white" : "bg-amber-200/80 text-amber-950"} text-[11px] mr-1">${isLostPost ? ((item.foundTipCount || 0) > 0 ? `분실신고 · 찾았어요 ${item.foundTipCount}건` : "분실신고 승인대기") : escapeHtml(item.status || "대기중")}</span>
                     [${escapeHtml(item.category || "미분류")}] ${escapeHtml(item.itemName || "")}
                   </div>
                   <div class="text-xs text-slate-700">${isLostPost ? "분실장소" : "습득장소"}: <strong>${escapeHtml(item.location || "-")}</strong> · ${isLostPost ? "신고자" : "습득자"} 학번·이름: <strong>${escapeHtml(studentInfo)}</strong> · 이름표: <strong>${escapeHtml(item.hasName || "없음")}</strong> · 접수: ${escapeHtml(dt)}</div>
