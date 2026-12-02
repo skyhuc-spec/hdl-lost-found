@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>한들물빛중학교 학생안전부 분실물 센터</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
     body {
@@ -56,15 +57,10 @@
     </div>
   </header>
 
-  <!-- 드라이브 웹앱 URL 미설정 안내 -->
-  <div id="driveConfigBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-900">
-    💡 Google Drive 사진 자동 업로드를 위해 코드 상단 <strong>APPS_SCRIPT_UPLOAD_URL</strong>에 배포된 웹 앱 주소를 입력해 주세요.
-  </div>
-
   <!-- 메인 콘텐츠 -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-6">
 
-    <!-- 1. 공개 조회 화면 -->
+    <!-- 1. 공개 조회 화면 (찾는 사람) -->
     <section id="viewPublic" class="space-y-4">
       <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="space-y-1">
@@ -73,8 +69,8 @@
             <span class="text-xs sm:text-sm font-bold text-blue-950">본인 물건이 맞다면 관리번호(예: #426)를 확인 후 학생안전부실로 오세요!</span>
           </div>
           <p class="text-xs text-slate-600 leading-relaxed">
-            • 의류·학용품·잡화는 접수일로부터 <strong>30일 보관</strong> 후 학생회 나눔 행사 또는 폐기 처리됩니다.<br class="hidden sm:inline" />
-            • 전자기기·귀중품은 30일 보관 후 관할 지구대 인계, 현금은 연말 불우이웃돕기 성금으로 기증됩니다.
+            • 의류·학용품·잡화·전자기기는 접수일로부터 <strong>30일 보관</strong> 후 나눔·폐기 또는 지구대 인계 처리됩니다.<br class="hidden sm:inline" />
+            • 현금은 연말까지 보관 후 불우이웃돕기 성금으로 기증되며, 음식물은 즉시 폐기됩니다.
           </p>
         </div>
         <div class="shrink-0 bg-white/85 border border-blue-100 rounded-xl px-4 py-2 text-center">
@@ -97,7 +93,7 @@
         <div class="flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
-            <input id="publicSearchInput" type="text" placeholder="검색어를 입력하지 않아도 아래 보관 중 목록이 바로 표시됩니다 (예: 후드, 스마트, 에어팟)"
+            <input id="publicSearchInput" type="text" placeholder="검색어 없이도 보관 목록이 바로 보입니다 (예: 스마트, 100, 후드, 운동장)"
               class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
             <button id="publicSearchClear" type="button" onclick="clearPublicSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold">✕</button>
           </div>
@@ -116,7 +112,7 @@
       </div>
     </section>
 
-    <!-- 2. 습득물 신고 화면 -->
+    <!-- 2. 습득물 신고 화면 (습득자) -->
     <section id="viewReport" class="hidden max-w-2xl mx-auto">
       <form id="reportForm" onsubmit="handleReportSubmit(event)" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
         <div class="border-b border-slate-100 pb-3">
@@ -132,7 +128,7 @@
               <span>📷 사진 촬영 / 선택</span>
               <input id="reportPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'report')" />
             </label>
-            <span id="reportPhotoStatus" class="text-xs text-slate-500">가로 800px 내외로 자동 압축 후 Google Drive에 저장됩니다.</span>
+            <span id="reportPhotoStatus" class="text-xs text-slate-500">자동 압축 후 지정된 Google Drive 폴더에 저장됩니다.</span>
           </div>
           <div id="reportPhotoPreviewWrap" class="hidden relative w-44 h-44 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 mt-2">
             <img id="reportPhotoPreview" src="" alt="미리보기" class="w-full h-full object-cover" />
@@ -156,7 +152,7 @@
           </div>
         </div>
 
-        <!-- 의류 퀵메뉴(교복 7개사 + 사이즈) -->
+        <!-- 의류 퀵메뉴 -->
         <div id="clothingQuickPanel" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold text-blue-900">⚡ 교복·의류 빠른 선택</span>
@@ -165,7 +161,7 @@
 
           <div class="space-y-1">
             <div class="text-[11px] font-bold text-slate-600">품목</div>
-            <div class="flex flex-wrap gap-1.5" id="quickItemChips">
+            <div class="flex flex-wrap gap-1.5">
               <button type="button" data-group="item" data-val="교복 상의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 상의</button>
               <button type="button" data-group="item" data-val="교복 하의" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">교복 하의</button>
               <button type="button" data-group="item" data-val="가디건" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">가디건</button>
@@ -179,7 +175,7 @@
 
           <div class="space-y-1">
             <div class="text-[11px] font-bold text-slate-600">교복 브랜드 (7개사)</div>
-            <div class="flex flex-wrap gap-1.5" id="quickBrandChips">
+            <div class="flex flex-wrap gap-1.5">
               <button type="button" data-group="brand" data-val="스마트" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스마트</button>
               <button type="button" data-group="brand" data-val="쎈텐" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">쎈텐</button>
               <button type="button" data-group="brand" data-val="스쿨룩스" class="chip-btn px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs">스쿨룩스</button>
@@ -192,8 +188,7 @@
 
           <div class="space-y-1">
             <div class="text-[11px] font-bold text-slate-600">사이즈</div>
-            <div class="flex flex-wrap gap-1.5" id="quickSizeChips">
-              <button type="button" data-group="size" data-val="80" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">80</button>
+            <div class="flex flex-wrap gap-1.5">
               <button type="button" data-group="size" data-val="85" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">85</button>
               <button type="button" data-group="size" data-val="90" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">90</button>
               <button type="button" data-group="size" data-val="95" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">95</button>
@@ -202,21 +197,17 @@
               <button type="button" data-group="size" data-val="110" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">110</button>
               <button type="button" data-group="size" data-val="115" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">115</button>
               <button type="button" data-group="size" data-val="120" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">120</button>
-              <button type="button" data-group="size" data-val="125" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">125</button>
-              <button type="button" data-group="size" data-val="130" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">130</button>
-              <button type="button" data-group="size" data-val="XS" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">XS</button>
               <button type="button" data-group="size" data-val="S" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">S</button>
               <button type="button" data-group="size" data-val="M" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">M</button>
               <button type="button" data-group="size" data-val="L" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">L</button>
               <button type="button" data-group="size" data-val="XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">XL</button>
               <button type="button" data-group="size" data-val="2XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">2XL</button>
-              <button type="button" data-group="size" data-val="3XL" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">3XL</button>
               <button type="button" data-group="size" data-val="Free" class="chip-btn px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs">Free</button>
             </div>
           </div>
         </div>
 
-        <!-- 물품명 / 습득장소 / 특징 / 이름표 -->
+        <!-- 물품명 / 습득장소 / 이름표 / 특징 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">3. 물품명 (직접 입력 가능) <span class="text-rose-500">*</span></label>
@@ -253,19 +244,61 @@
 
     <!-- 3. 관리자 화면 -->
     <section id="viewAdmin" class="hidden space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+      <!-- 상단 제어 바 & 엑셀 다운로드 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">학생안전부 관리자 모드</h2>
-          <p class="text-xs text-slate-500">입고 대기 승인, 직접 입고 등록(사진 업로드 포함), 보관 중 반환·폐기 처리를 관리합니다.</p>
+          <p class="text-xs text-slate-500">습득물 관리대장 엑셀 다운로드, Google Drive 저장 폴더 변경, 승인·반환 관리를 실행합니다.</p>
         </div>
-        <button type="button" onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
-          로그아웃
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportLedgerToExcel()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5">
+            <span>📊 습득물 관리대장 엑셀(.xlsx) 다운로드</span>
+          </button>
+          <button type="button" onclick="logoutAdmin()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+            로그아웃
+          </button>
+        </div>
+      </div>
+
+      <!-- Google Drive 저장 폴더 변경 카드 -->
+      <div class="bg-white border border-blue-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-blue-950">📁 사진 저장용 Google Drive 폴더 설정</h3>
+          <span id="currentFolderBadge" class="text-[11px] font-mono bg-blue-50 text-blue-800 px-2.5 py-0.5 rounded-full border border-blue-200">
+            현재 폴더: 기본 설정 사용 중
+          </span>
+        </div>
+        <p class="text-xs text-slate-600">
+          새 Google Drive 폴더의 <strong>공유 링크(URL)</strong> 또는 <strong>폴더 ID</strong>를 입력하면 코드 수정 없이 즉시 사진 저장 위치가 변경됩니다.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="driveFolderInput" type="text" placeholder="예: https://drive.google.com/drive/folders/1AbCdEf... 또는 폴더 ID 직접 입력"
+            class="flex-1 px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
+          <button type="button" onclick="saveDriveFolderSetting()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shrink-0">
+            폴더 저장/변경
+          </button>
+        </div>
+      </div>
+
+      <!-- 기존 시트 데이터 일괄 가져오기 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+        <h3 class="text-sm font-extrabold text-slate-900">📋 기존 시트 데이터 일괄 등록 (A~N열 탭/CSV 복사 붙여넣기)</h3>
+        <p class="text-xs text-slate-500">
+          기존 시트 행을 복사(`Ctrl+C`)해 붙여넣으면 A~N열 양식에 맞춰 Firestore에 한 번에 등록되고 최대 관리번호 기준으로 채번 카운터가 맞춰집니다.
+        </p>
+        <textarea id="bulkPasteInput" rows="4" placeholder="관리번호	접수일	습득일시	습득 장소	물품명	특징	습득자	보관 장소	공지 여부	반환 여부	반환일	수령자	비고	구글드라이브 사진링크"
+          class="w-full p-3 text-xs font-mono border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <span id="bulkImportStatus" class="text-xs text-slate-500"></span>
+          <button id="bulkImportBtn" type="button" onclick="handleBulkImportSheetRows()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+            일괄 등록 실행
+          </button>
+        </div>
       </div>
 
       <!-- 관리자 직접 입고 등록 -->
       <form id="adminAddForm" onsubmit="handleAdminDirectAdd(event)" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-        <h3 class="text-sm sm:text-base font-extrabold text-blue-900">📥 관리자 직접 입고 등록 (즉시 보관 중 반영)</h3>
+        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📥 관리자 직접 입고 등록 (즉시 보관 중 반영)</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">분류 *</label>
@@ -289,12 +322,27 @@
           </div>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">이름표 여부</label>
+            <select id="adminHasName" class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white">
+              <option value="없음">이름표 없음</option>
+              <option value="있음">이름표 있음</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">특징 / 메모</label>
+            <input id="adminMemo" type="text" placeholder="예: 네이비 색상, 2학년 3반 표기"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+
         <div class="flex flex-wrap items-center gap-3">
           <label class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">
             <span>📷 사진 촬영 / 업로드</span>
             <input id="adminPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoSelected(event, 'admin')" />
           </label>
-          <span id="adminPhotoStatus" class="text-xs text-slate-500">선택 시 Google Drive에 자동 저장됩니다.</span>
+          <span id="adminPhotoStatus" class="text-xs text-slate-500">선택 시 지정된 Google Drive 폴더에 자동 저장됩니다.</span>
           <div id="adminPhotoPreviewWrap" class="hidden items-center gap-2">
             <img id="adminPhotoPreview" src="" alt="관리자 사진 미리보기" class="w-12 h-12 rounded-lg object-cover border border-slate-200" />
             <button type="button" onclick="clearPhoto('admin')" class="text-xs text-rose-600 font-semibold">제거</button>
@@ -317,6 +365,12 @@
         <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📦 보관 중 물품 관리 (<span id="adminStoredCount">0</span>)</h3>
         <div id="adminStoredList" class="space-y-2.5"></div>
       </div>
+
+      <!-- 최근 반환/폐기 완료 내역 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+        <h3 class="text-sm sm:text-base font-extrabold text-slate-700">✅ 반환·폐기 완료 내역 (<span id="adminClosedCount">0</span>)</h3>
+        <div id="adminClosedList" class="space-y-2"></div>
+      </div>
     </section>
   </main>
 
@@ -333,19 +387,15 @@
     </div>
   </div>
 
-  <!-- Firebase SDK (Modular ES) -->
+  <!-- Firebase SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
+      getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc,
       onSnapshot, runTransaction, serverTimestamp, query, orderBy
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // =========================================================================
-    // 1. 설정 영역 (실운영 시 아래 두 상수를 채워 주세요)
-    // =========================================================================
-    const APPS_SCRIPT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbzA6Qhuh9L4UQGIf6H8LcioDtvsFKTVImlWlH8TGPtN0vnhsEkiVZShqrqQoDw3GVYo0w/exec
-"
+    const APPS_SCRIPT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbzA6Qhuh9L4UQGIf6H8LcioDtvsFKTVImlWlH8TGPtN0vnhsEkiVZShqrqQoDw3GVYo0w/exec";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBNsVateKgPuHcgL_U83mPvz3ViIbtAfpw",
@@ -356,21 +406,16 @@
       appId: "1:310529875886:web:8a9739a27e3bbb82b4723f"
     };
 
-    const ADMIN_PASS_HASH = "8224f50eb381762c2bc098fc0aa4f13e31245b8f19c9bf3b00704352f46c4966"; // Hdl2026! SHA-256
+    const ADMIN_PASSWORD = "Hdl2026!";
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const itemsCol = collection(db, "lostItems");
     const counterDocRef = doc(db, "meta", "itemCounter");
+    const settingsDocRef = doc(db, "meta", "appSettings");
 
-    if (!APPS_SCRIPT_UPLOAD_URL) {
-      document.getElementById("driveConfigBanner").classList.remove("hidden");
-    }
-
-    // =========================================================================
-    // 2. 상태 관리
-    // =========================================================================
     let allItems = [];
+    let activeDriveFolderId = "";
     let selectedPublicCategory = "전체";
     let selectedReportCategory = "교복·체육복";
     let quickSelection = { item: "", brand: "", size: "" };
@@ -380,9 +425,233 @@
     };
     let isAdminLoggedIn = false;
 
-    // =========================================================================
-    // 3. 화면 전환 & 관리자 인증
-    // =========================================================================
+    onSnapshot(settingsDocRef, (snap) => {
+      if (snap.exists() && snap.data().driveFolderId) {
+        activeDriveFolderId = snap.data().driveFolderId;
+        document.getElementById("driveFolderInput").value = activeDriveFolderId;
+        document.getElementById("currentFolderBadge").textContent =
+          `현재 폴더 ID: ${activeDriveFolderId.slice(0, 8)}...${activeDriveFolderId.slice(-4)}`;
+      } else {
+        activeDriveFolderId = "";
+        document.getElementById("currentFolderBadge").textContent = "현재 폴더: 스크립트 기본 폴더 사용 중";
+      }
+    });
+
+    function extractFolderIdFromInput(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return "";
+      const match = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) return match[1];
+      const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idParamMatch && idParamMatch[1]) return idParamMatch[1];
+      return trimmed;
+    }
+
+    window.saveDriveFolderSetting = async function() {
+      const rawVal = document.getElementById("driveFolderInput").value;
+      const folderId = extractFolderIdFromInput(rawVal);
+
+      if (!folderId) {
+        if (!confirm("입력칸이 비어 있습니다. 스크립트 기본 폴더 설정으로 되돌리시겠습니까?")) return;
+      }
+
+      try {
+        await setDoc(settingsDocRef, {
+          driveFolderId: folderId,
+          updatedAtMs: Date.now()
+        }, { merge: true });
+        alert(folderId
+          ? `Google Drive 저장 폴더가 변경되었습니다.\n(폴더 ID: ${folderId})`
+          : "기본 폴더 설정으로 초기화되었습니다.");
+      } catch (err) {
+        alert("폴더 설정 저장 실패: " + err.message);
+      }
+    };
+
+    function convertDriveLinkToViewUrl(link) {
+      const raw = String(link || "").trim();
+      if (!raw) return "";
+      if (raw.includes("lh3.googleusercontent.com/d/")) return raw;
+      const dMatch = raw.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (dMatch && dMatch[1]) return `https://lh3.googleusercontent.com/d/${dMatch[1]}`;
+      const idMatch = raw.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idMatch && idMatch[1]) return `https://lh3.googleusercontent.com/d/${idMatch[1]}`;
+      return raw;
+    }
+
+    function inferCategoryFromItem(itemName, memo) {
+      const txt = `${itemName || ""} ${memo || ""}`.toLowerCase();
+      if (txt.includes("교복") || txt.includes("체육복") || txt.includes("넥타이") || txt.includes("가디건") || txt.includes("조끼")) {
+        return "교복·체육복";
+      }
+      if (txt.includes("후드") || txt.includes("패딩") || txt.includes("점퍼") || txt.includes("외투") || txt.includes("스카프")) {
+        return "사복·외투";
+      }
+      if (txt.includes("스마트워치") || txt.includes("핸드폰") || txt.includes("휴대폰") || txt.includes("이어폰") || txt.includes("버즈") || txt.includes("보조배터리") || txt.includes("usb") || txt.includes("시계")) {
+        return "전자기기·귀중품";
+      }
+      if (txt.includes("현금")) return "현금";
+      return "학용품·잡화";
+    }
+
+    function parseDateToMs(dateStr) {
+      const clean = String(dateStr || "").replace(/\./g, "-").replace(/\s+/g, " ").trim();
+      const m = clean.match(/(\d{4})[-년\s]+(\d{1,2})[-월\s]+(\d{1,2})/);
+      if (m) {
+        const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0);
+        if (!Number.isNaN(dt.getTime())) return dt.getTime();
+      }
+      return Date.now();
+    }
+
+    window.handleBulkImportSheetRows = async function() {
+      const rawText = document.getElementById("bulkPasteInput").value.trim();
+      if (!rawText) {
+        alert("구글 시트에서 복사한 행 데이터를 먼저 붙여넣어 주세요.");
+        return;
+      }
+
+      const btn = document.getElementById("bulkImportBtn");
+      const statusEl = document.getElementById("bulkImportStatus");
+      const lines = rawText.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length === 0) return;
+
+      btn.disabled = true;
+      let maxNum = 425;
+      let importedCount = 0;
+
+      try {
+        for (let i = 0; i < lines.length; i++) {
+          const cols = lines[i].includes("\t") ? lines[i].split("\t") : lines[i].split(",");
+          const c0 = (cols[0] || "").trim();
+          const c1 = (cols[1] || "").trim();
+          const c4 = (cols[4] || "").trim();
+
+          if (i === 0 && (c0 === "관리번호" || c1 === "접수일" || c4 === "물품명")) {
+            continue;
+          }
+          if (!c4 && !(cols[3] || "").trim()) continue;
+
+          const numVal = parseInt(c0.replace(/[^0-9]/g, ""), 10);
+          const itemNumber = Number.isFinite(numVal) && numVal > 0 ? numVal : null;
+          if (itemNumber && itemNumber > maxNum) maxNum = itemNumber;
+
+          const returnedFlag = (cols[9] || "").trim().toLowerCase();
+          const returnDateText = (cols[10] || "").trim();
+          let status = "보관중";
+          if (returnedFlag === "폐기" || returnDateText === "폐기") {
+            status = "폐기완료";
+          } else if (returnedFlag === "o" || returnedFlag.includes("나눔") || returnDateText !== "") {
+            status = "반환완료";
+          }
+
+          const itemName = c4 || "미상 물품";
+          const memoText = (cols[5] || "").trim();
+          const createdAtMs = parseDateToMs(c1 || cols[2] || "");
+
+          statusEl.textContent = `등록 중... (${importedCount + 1}/${lines.length})`;
+
+          await addDoc(itemsCol, {
+            itemNumber,
+            category: inferCategoryFromItem(itemName, memoText),
+            itemName,
+            location: (cols[3] || "").trim() || "미기재",
+            hasName: memoText.includes("이름") ? "있음" : "없음",
+            memo: [memoText, (cols[6] || "").trim() ? `습득:${(cols[6] || "").trim()}` : "", (cols[12] || "").trim()].filter(Boolean).join(" / "),
+            photoUrl: convertDriveLinkToViewUrl(cols[13] || ""),
+            status,
+            createdAtMs,
+            approvedAtMs: createdAtMs,
+            returnedAtMs: status === "반환완료" ? parseDateToMs(returnDateText) : null,
+            createdAt: serverTimestamp()
+          });
+          importedCount++;
+        }
+
+        await setDoc(counterDocRef, { lastNumber: maxNum }, { merge: true });
+        document.getElementById("bulkPasteInput").value = "";
+        statusEl.textContent = `완료: 총 ${importedCount}건 등록 (최대 관리번호 #${maxNum} 기준 동기화)`;
+        alert(`${importedCount}건이 등록되었습니다. (다음 번호는 #${maxNum + 1}부터 부여됩니다.)`);
+      } catch (err) {
+        alert("일괄 등록 중 오류: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function formatKoreanDateTime(ms) {
+      if (!ms) return "";
+      const d = new Date(ms);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+    }
+
+    function mapItemsToLedgerRows(list) {
+      return list.map((item) => {
+        const createdMs = item.createdAtMs || 0;
+        const isReturned = item.status === "반환완료";
+        const isDisposed = item.status === "폐기완료";
+        const memoParts = [item.memo || "", item.category ? `[분류:${item.category}]` : ""].filter(Boolean);
+
+        return {
+          "관리번호": item.itemNumber ?? "",
+          "접수일": createdMs ? formatKoreanDateTime(createdMs).slice(0, 10) : "",
+          "습득일시": createdMs ? formatKoreanDateTime(createdMs) : "",
+          "습득 장소": item.location || "",
+          "물품명": item.itemName || "",
+          "특징(색상·브랜드·이름기재 등)": memoParts.join(" "),
+          "습득자": "",
+          "보관 장소": "학생안전부",
+          "공지 여부": item.status === "보관중" ? "o" : "",
+          "반환 여부": isDisposed ? "폐기" : (isReturned ? "o" : ""),
+          "반환일": isDisposed ? "폐기" : (isReturned && item.returnedAtMs ? formatKoreanDateTime(item.returnedAtMs).slice(0, 10) : ""),
+          "수령자": isReturned ? "수령완료" : "",
+          "비고": item.status || "",
+          "구글드라이브 사진링크": item.photoUrl || ""
+        };
+      });
+    }
+
+    window.exportLedgerToExcel = function() {
+      if (typeof XLSX === "undefined") {
+        alert("엑셀 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
+        return;
+      }
+      if (allItems.length === 0) {
+        alert("다운로드할 분실물 기록이 없습니다.");
+        return;
+      }
+
+      const sortedAll = [...allItems].sort((a, b) => (a.itemNumber || 999999) - (b.itemNumber || 999999));
+      const storedOnly = sortedAll.filter(i => i.status === "보관중");
+      const closedOnly = sortedAll.filter(i => i.status === "반환완료" || i.status === "폐기완료");
+
+      const wb = XLSX.utils.book_new();
+      const wsAll = XLSX.utils.json_to_sheet(mapItemsToLedgerRows(sortedAll));
+      const wsStored = XLSX.utils.json_to_sheet(mapItemsToLedgerRows(storedOnly));
+      const wsClosed = XLSX.utils.json_to_sheet(mapItemsToLedgerRows(closedOnly));
+
+      const colWidths = [
+        { wch: 10 }, { wch: 13 }, { wch: 17 }, { wch: 20 }, { wch: 24 },
+        { wch: 28 }, { wch: 16 }, { wch: 13 }, { wch: 10 }, { wch: 10 },
+        { wch: 15 }, { wch: 15 }, { wch: 14 }, { wch: 42 }
+      ];
+      wsAll["!cols"] = colWidths;
+      wsStored["!cols"] = colWidths;
+      wsClosed["!cols"] = colWidths;
+
+      XLSX.utils.book_append_sheet(wb, wsAll, "원본");
+      XLSX.utils.book_append_sheet(wb, wsStored, "보관중");
+      XLSX.utils.book_append_sheet(wb, wsClosed, "반환_폐기완료");
+
+      const today = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `2026_학생안전부_분실물_관리_대장_${today}.xlsx`);
+    };
+
     window.switchMainView = function(viewName) {
       document.getElementById("viewPublic").classList.toggle("hidden", viewName !== "public");
       document.getElementById("viewReport").classList.toggle("hidden", viewName !== "report");
@@ -390,28 +659,24 @@
 
       const pubBtn = document.getElementById("navPublicBtn");
       const repBtn = document.getElementById("navReportBtn");
-      if (viewName === "public") {
-        pubBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm";
-      } else {
-        pubBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
-      }
-      if (viewName === "report") {
-        repBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm";
-      } else {
-        repBtn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100";
-      }
+      pubBtn.className = viewName === "public"
+        ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm"
+        : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+      repBtn.className = viewName === "report"
+        ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm"
+        : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100";
+
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    window.handleAdminNavClick = async function() {
+    window.handleAdminNavClick = function() {
       if (isAdminLoggedIn) {
         switchMainView("admin");
         return;
       }
       const inputPass = prompt("학생안전부 관리자 암호를 입력하세요.");
       if (inputPass === null) return;
-      const hash = await sha256Hex(inputPass);
-      if (hash === ADMIN_PASS_HASH) {
+      if (inputPass.trim() === ADMIN_PASSWORD) {
         isAdminLoggedIn = true;
         document.getElementById("adminLockIcon").textContent = "🔓";
         switchMainView("admin");
@@ -427,15 +692,6 @@
       switchMainView("public");
     };
 
-    async function sha256Hex(text) {
-      const buf = new TextEncoder().encode(text);
-      const digest = await crypto.subtle.digest("SHA-256", buf);
-      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    // =========================================================================
-    // 4. 사진 압축 및 Google Drive 자동 업로드
-    // =========================================================================
     window.handlePhotoSelected = function(event, target) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
@@ -463,7 +719,6 @@
 
           const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
           const safeName = "hdl_" + Date.now() + ".jpg";
-
           photoState[target] = { dataUrl: compressedDataUrl, fileName: safeName };
 
           const previewWrap = document.getElementById(target === "report" ? "reportPhotoPreviewWrap" : "adminPhotoPreviewWrap");
@@ -492,30 +747,24 @@
 
     async function uploadToGoogleDrive(photoObj) {
       if (!photoObj || !photoObj.dataUrl) return "";
-      if (!APPS_SCRIPT_UPLOAD_URL) {
-        throw new Error("APPS_SCRIPT_UPLOAD_URL이 설정되지 않았습니다.");
-      }
-
       const res = await fetch(APPS_SCRIPT_UPLOAD_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           imageBase64: photoObj.dataUrl,
           mimeType: "image/jpeg",
-          fileName: photoObj.fileName
+          fileName: photoObj.fileName,
+          folderId: activeDriveFolderId
         })
       });
 
       const data = await res.json();
       if (!data.success || !data.imageUrl) {
-        throw new Error(data.error || "Google Drive 업로드에 실패했습니다.");
+        throw new Error(data.error || "Google Drive 업로드 실패");
       }
       return data.imageUrl;
     }
 
-    // =========================================================================
-    // 5. 습득물 신고 제출 & 관리자 직접 입고 등록
-    // =========================================================================
     window.handleReportSubmit = async function(e) {
       e.preventDefault();
       const btn = document.getElementById("reportSubmitBtn");
@@ -567,6 +816,8 @@
       const category = document.getElementById("adminCategory").value;
       const itemName = document.getElementById("adminItemName").value.trim();
       const location = document.getElementById("adminLocation").value.trim();
+      const hasName = document.getElementById("adminHasName").value;
+      const memo = document.getElementById("adminMemo").value.trim();
 
       if (!itemName || !location) return;
 
@@ -585,8 +836,8 @@
           category,
           itemName,
           location,
-          hasName: "없음",
-          memo: "",
+          hasName,
+          memo,
           photoUrl,
           status: "보관중",
           createdAtMs: Date.now(),
@@ -617,9 +868,6 @@
       });
     }
 
-    // =========================================================================
-    // 6. 관리자 승인 / 반환 / 삭제
-    // =========================================================================
     window.approvePendingItem = async function(docId) {
       try {
         const nextNum = await allocateNextItemNumber();
@@ -646,16 +894,11 @@
       await deleteDoc(doc(db, "lostItems", docId));
     };
 
-    // =========================================================================
-    // 7. 실시간 구독 및 화면 렌더링
-    // =========================================================================
     const qItems = query(itemsCol, orderBy("createdAtMs", "desc"));
     onSnapshot(qItems, (snapshot) => {
       allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       renderPublicFeed();
       updateBadgesAndAdmin();
-    }, (err) => {
-      console.error("Firestore 구독 오류:", err);
     });
 
     function renderPublicFeed() {
@@ -679,9 +922,7 @@
         });
       }
 
-      if (sortVal === "oldest") {
-        storedList.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
-      } else if (sortVal === "expiring") {
+      if (sortVal === "oldest" || sortVal === "expiring") {
         storedList.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
       } else {
         storedList.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
@@ -713,7 +954,7 @@
               <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold">
                 #${item.itemNumber ?? "-"}
               </span>
-              <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-white/90 text-slate-700 text-[11px] font-bold border border-slate-200">
+              <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/90 text-slate-700 text-[11px] font-bold border border-slate-200">
                 ${escapeHtml(item.category || "")}
               </span>
             </div>
@@ -725,7 +966,7 @@
               <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
                 <span>접수 ${dateStr}</span>
                 <span class="${daysLeft <= 5 ? "text-rose-600 font-bold" : "text-blue-700 font-semibold"}">
-                  보관 ${Math.max(0, daysLeft)}일 남음
+                  ${item.category === "현금" ? "연말까지 보관" : `보관 ${Math.max(0, daysLeft)}일 남음`}
                 </span>
               </div>
             </div>
@@ -751,9 +992,11 @@
     function renderAdminLists() {
       const pending = allItems.filter(i => i.status === "대기중");
       const stored = allItems.filter(i => i.status === "보관중");
+      const closed = allItems.filter(i => i.status === "반환완료" || i.status === "폐기완료");
 
       document.getElementById("adminPendingCount").textContent = pending.length;
       document.getElementById("adminStoredCount").textContent = stored.length;
+      document.getElementById("adminClosedCount").textContent = closed.length;
 
       document.getElementById("adminPendingList").innerHTML = pending.length === 0
         ? `<p class="text-xs text-slate-400 py-3">대기 중인 신고가 없습니다.</p>`
@@ -790,11 +1033,21 @@
               </div>
             </div>
           `).join("");
+
+      document.getElementById("adminClosedList").innerHTML = closed.length === 0
+        ? `<p class="text-xs text-slate-400 py-2">반환·폐기 완료 내역이 없습니다.</p>`
+        : closed.slice(0, 20).map(item => `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-100 bg-slate-50 text-xs">
+              <div class="truncate">
+                <span class="font-bold text-slate-700">#${item.itemNumber ?? "-"}</span>
+                <span class="ml-1.5 font-semibold text-slate-800">${escapeHtml(item.itemName)}</span>
+                <span class="ml-1.5 text-[11px] text-slate-500">(${escapeHtml(item.status)})</span>
+              </div>
+              <button type="button" onclick="deleteItemDoc('${item.id}')" class="text-[11px] text-slate-400 hover:text-rose-600 shrink-0">기록삭제</button>
+            </div>
+          `).join("");
     }
 
-    // =========================================================================
-    // 8. 퀵메뉴 칩 & 검색·모달 이벤트
-    // =========================================================================
     document.querySelectorAll("#publicCategoryTabs button").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#publicCategoryTabs button").forEach(b => b.classList.remove("active"));
