@@ -6,12 +6,23 @@
   <title>한들물빛중학교 학생안전부 분실물 센터</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Jua&family=Nanum+Gothic:wght@400;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" />
   <style>
+    :root {
+      --app-font: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --app-scale: 16.5px;
+    }
+    html {
+      font-size: var(--app-scale);
+    }
     body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-family: var(--app-font);
       background-color: #f8fafc;
       color: #0f172a;
+      line-height: 1.55;
     }
     .chip-btn {
       transition: all 0.14s ease;
@@ -32,33 +43,65 @@
 
   <!-- 상단 헤더 -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchMainView('public')">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">물</div>
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchMainView('public')">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-xl shadow-sm">물</div>
         <div>
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">한들물빛중 분실물 센터</h1>
-          <p class="text-[11px] text-slate-500 font-medium">학생안전인권부 실시간 보관 안내</p>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">한들물빛중 분실물 센터</h1>
+          <p class="text-xs text-slate-500 font-medium">학생안전인권부 실시간 보관 안내</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2">
-        <button id="navPublicBtn" onclick="switchMainView('public')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="navPublicBtn" onclick="switchMainView('public')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm transition">
           분실물 찾기
         </button>
-        <button id="navReportBtn" onclick="switchMainView('report')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">
+        <button id="navReportBtn" onclick="switchMainView('report')" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
           + 습득물 신고
         </button>
-        <button id="navAdminBtn" onclick="handleAdminNavClick()" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 flex items-center gap-1">
+        <button id="navAdminBtn" onclick="handleAdminNavClick()" class="px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 flex items-center gap-1.5 transition">
           <span id="adminLockIcon">🔐</span>
-          <span class="hidden sm:inline">관리자</span>
-          <span id="pendingBadgeHeader" class="hidden ml-0.5 px-1.5 py-0.2 bg-rose-500 text-white text-[10px] rounded-full font-bold">0</span>
+          <span>관리자</span>
+          <span id="pendingBadgeHeader" class="hidden ml-0.5 px-1.5 py-0.5 bg-rose-500 text-white text-[11px] rounded-full font-bold">0</span>
         </button>
+        <button id="toggleStylePanelBtn" type="button" onclick="toggleDisplaySettingsPanel()" title="글씨체 및 화면 크기 설정"
+          class="px-3 py-2 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 flex items-center gap-1 transition">
+          <span>Aa</span>
+          <span class="hidden sm:inline">글씨·크기</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 글씨체 & 화면 크기 설정 바 -->
+    <div id="displaySettingsBar" class="hidden border-t border-slate-200 bg-slate-50/95">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-700">🔤 글씨체 선택:</span>
+          <select id="fontFamilySelect" onchange="applyDisplaySettings()"
+            class="px-3 py-1.5 text-xs sm:text-sm font-semibold bg-white border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="'Pretendard', sans-serif">프리텐다드 (깔끔한 기본 고딕)</option>
+            <option value="'Noto Sans KR', sans-serif">본고딕 Noto Sans KR (또렷한 표준)</option>
+            <option value="'IBM Plex Sans KR', sans-serif">IBM Plex Sans KR (세련된 현대적 고딕)</option>
+            <option value="'Nanum Gothic', sans-serif">나눔고딕 (친숙한 가독성)</option>
+            <option value="'Gowun Dodum', sans-serif">고운돋움 (부드럽고 단정한 느낌)</option>
+            <option value="'Jua', sans-serif">배달의민족 주아체 (둥글고 친근한 손글씨풍)</option>
+            <option value="'Gowun Batang', serif">고운바탕 (차분한 명조체)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-extrabold text-slate-700 mr-1">🔎 화면·글자 크기:</span>
+          <button type="button" data-scale="15px" onclick="setDisplayScale('15px')" class="scale-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">보통</button>
+          <button type="button" data-scale="16.5px" onclick="setDisplayScale('16.5px')" class="scale-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-blue-600 bg-blue-600 text-white">크게 (추천)</button>
+          <button type="button" data-scale="18.5px" onclick="setDisplayScale('18.5px')" class="scale-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700">아주 크게</button>
+          <button type="button" onclick="resetDisplaySettings()" class="ml-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 underline">기본값</button>
+        </div>
       </div>
     </div>
   </header>
 
   <!-- 메인 콘텐츠 -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-6">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
 
     <!-- 1. 공개 조회 화면 (찾는 사람) -->
     <section id="viewPublic" class="space-y-4">
@@ -82,12 +125,12 @@
       <!-- 카테고리 & 검색 -->
       <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm space-y-3">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="publicCategoryTabs">
-          <button type="button" data-cat="전체" class="chip-btn active shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-slate-200 bg-slate-50 text-slate-700">전체</button>
-          <button type="button" data-cat="교복·체육복" class="chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-slate-200 bg-slate-50 text-slate-700">교복·체육복</button>
-          <button type="button" data-cat="사복·외투" class="chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-slate-200 bg-slate-50 text-slate-700">사복·외투</button>
-          <button type="button" data-cat="전자기기·귀중품" class="chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-slate-200 bg-slate-50 text-slate-700">전자기기·귀중품</button>
-          <button type="button" data-cat="학용품·잡화" class="chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-slate-200 bg-slate-50 text-slate-700">학용품·잡화</button>
-          <button type="button" data-cat="현금" class="chip-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs sm:text-sm border border-slate-200 bg-slate-50 text-slate-700">현금</button>
+          <button type="button" data-cat="전체" class="chip-btn active shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">전체</button>
+          <button type="button" data-cat="교복·체육복" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">교복·체육복</button>
+          <button type="button" data-cat="사복·외투" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">사복·외투</button>
+          <button type="button" data-cat="전자기기·귀중품" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">전자기기·귀중품</button>
+          <button type="button" data-cat="학용품·잡화" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">학용품·잡화</button>
+          <button type="button" data-cat="현금" class="chip-btn shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700">현금</button>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2">
@@ -1117,152 +1160,6 @@
       }
     };
 
-    function extractImageSrcFromCell(cellEl) {
-      if (!cellEl) return "";
-      const imgEl = cellEl.querySelector("img");
-      if (imgEl) {
-        const srcAttr = (imgEl.getAttribute("src") || "").trim();
-        if (srcAttr) return srcAttr;
-      }
-      const styleAttr = (cellEl.getAttribute("style") || "");
-      const bgMatch = styleAttr.match(/url\(["']?([^"')]+)["']?\)/i);
-      if (bgMatch && bgMatch[1]) return bgMatch[1].trim();
-      return "";
-    }
-
-    function parseHtmlTableRowsAndImages(htmlText) {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlText, "text/html");
-      const tables = Array.from(doc.querySelectorAll("table"));
-      if (tables.length === 0) return [];
-
-      tables.sort((a, b) => b.querySelectorAll("tr").length - a.querySelectorAll("tr").length);
-      const targetTable = tables[0];
-      const trList = Array.from(targetTable.querySelectorAll("tr"));
-
-      const parsed = [];
-      for (const tr of trList) {
-        const cellEls = Array.from(tr.children).filter(el => el.tagName === "TD" || el.tagName === "TH");
-        if (cellEls.length === 0) continue;
-
-        const rowCells = cellEls.map(td => normalizeCellText(td.innerText || td.textContent || ""));
-        let foundImg = "";
-        for (const td of cellEls) {
-          const candidate = extractImageSrcFromCell(td);
-          if (candidate) {
-            foundImg = candidate;
-            break;
-          }
-        }
-        if (foundImg) {
-          while (rowCells.length < 14) rowCells.push("");
-          if (!rowCells[13]) {
-            rowCells[13] = foundImg;
-          }
-        }
-        if (rowCells.some(c => c.length > 0)) {
-          parsed.push(rowCells);
-        }
-      }
-      return parsed;
-    }
-
-    window.handleHtmlFileUpload = async function(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      const statusEl = document.getElementById("htmlFileStatus");
-      statusEl.textContent = `"${file.name}" HTML 파일 분석 중...`;
-
-      try {
-        const htmlText = await file.text();
-        const parsedRows = parseHtmlTableRowsAndImages(htmlText);
-        if (parsedRows.length === 0) {
-          throw new Error("HTML 파일에서 표(table) 데이터를 찾지 못했습니다.");
-        }
-
-        statusEl.textContent = `표 ${parsedRows.length}행 확인 · 실제 항목 및 이미지 등록 중...`;
-        const { importedCount, maxNum } = await importRowsArray(parsedRows, statusEl);
-        statusEl.textContent = `완료: "${file.name}"에서 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
-        alert(`"${file.name}" 파일에서 실제 ${importedCount}건이 등록되었습니다.`);
-      } catch (err) {
-        statusEl.textContent = "오류: " + err.message;
-        alert("HTML 업로드 등록 실패: " + err.message);
-      } finally {
-        event.target.value = "";
-      }
-    };
-
-    window.handleSheetFileUpload = async function(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      const statusEl = document.getElementById("sheetFileStatus");
-      statusEl.textContent = `"${file.name}" 파일 읽는 중...`;
-
-      try {
-        let rows = [];
-        const lowerName = file.name.toLowerCase();
-
-        if (lowerName.endsWith(".csv")) {
-          const text = await file.text();
-          const wb = XLSX.read(text, { type: "string", raw: false });
-          const firstSheetName = wb.SheetNames.includes("원본") ? "원본" : wb.SheetNames[0];
-          const ws = wb.Sheets[firstSheetName];
-          rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
-        } else {
-          if (typeof XLSX === "undefined") {
-            throw new Error("엑셀 파서를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.");
-          }
-          const buffer = await file.arrayBuffer();
-          const wb = XLSX.read(buffer, { type: "array", raw: false });
-          const firstSheetName = wb.SheetNames.includes("원본") ? "원본" : wb.SheetNames[0];
-          const ws = wb.Sheets[firstSheetName];
-          rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: "" });
-        }
-
-        const cleanRows = rows
-          .map(r => Array.isArray(r) ? r.map(c => normalizeCellText(c)) : [])
-          .filter(r => r.some(cell => cell.length > 0));
-
-        if (cleanRows.length === 0) {
-          throw new Error("파일에서 읽을 수 있는 데이터 행이 없습니다.");
-        }
-
-        statusEl.textContent = `총 ${cleanRows.length}행 확인 · 실제 항목 등록 중...`;
-        const { importedCount, maxNum } = await importRowsArray(cleanRows, statusEl);
-        statusEl.textContent = `완료: "${file.name}"에서 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
-        alert(`"${file.name}" 파일에서 실제 ${importedCount}건이 등록되었습니다.`);
-      } catch (err) {
-        statusEl.textContent = "오류: " + err.message;
-        alert("파일 업로드 등록 실패: " + err.message);
-      } finally {
-        event.target.value = "";
-      }
-    };
-
-    window.handleBulkImportSheetRows = async function() {
-      const rawText = document.getElementById("bulkPasteInput").value.trim();
-      if (!rawText) {
-        alert("붙여넣을 행 데이터가 없습니다.");
-        return;
-      }
-      const btn = document.getElementById("bulkImportBtn");
-      const statusEl = document.getElementById("bulkImportStatus");
-      const parsedRows = parseDelimitedRows(rawText).filter(r => r.some(cell => cell.length > 0));
-      btn.disabled = true;
-      try {
-        const { importedCount, maxNum } = await importRowsArray(parsedRows, statusEl);
-        document.getElementById("bulkPasteInput").value = "";
-        statusEl.textContent = `완료: 실제 ${importedCount}건 등록 (최대 번호 #${maxNum || "-"})`;
-        alert(`${importedCount}건이 등록되었습니다.`);
-      } catch (err) {
-        alert("등록 중 오류: " + err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
     function formatKoreanDateTime(ms) {
       if (!ms) return "";
       const d = new Date(ms);
@@ -1340,15 +1237,22 @@
       document.getElementById("viewPublic").classList.toggle("hidden", viewName !== "public");
       document.getElementById("viewReport").classList.toggle("hidden", viewName !== "report");
       document.getElementById("viewAdmin").classList.toggle("hidden", viewName !== "admin");
+      if (viewName === "public") {
+        const searchEl = document.getElementById("publicSearchInput");
+        if (searchEl && searchEl.value) {
+          searchEl.value = "";
+          renderPublicFeed();
+        }
+      }
 
       const pubBtn = document.getElementById("navPublicBtn");
       const repBtn = document.getElementById("navReportBtn");
       pubBtn.className = viewName === "public"
-        ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm"
-        : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white shadow-sm transition"
+        : "px-3.5 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
       repBtn.className = viewName === "report"
-        ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm"
-        : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100";
+        ? "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-600 text-white shadow-sm transition"
+        : "px-3.5 py-2 rounded-xl text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition";
 
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
@@ -2104,7 +2008,15 @@
       document.querySelectorAll("#adminClothingQuickPanel [data-group]").forEach(b => b.classList.remove("active"));
     };
 
-    document.getElementById("publicSearchInput").addEventListener("input", renderPublicFeed);
+    const publicSearchEl = document.getElementById("publicSearchInput");
+    publicSearchEl.value = "";
+    publicSearchEl.addEventListener("input", renderPublicFeed);
+    window.addEventListener("pageshow", () => {
+      if (publicSearchEl.value) {
+        publicSearchEl.value = "";
+        renderPublicFeed();
+      }
+    });
     document.getElementById("publicSortSelect").addEventListener("change", renderPublicFeed);
 
     window.clearPublicSearch = function() {
@@ -2122,6 +2034,75 @@
     window.closePhotoModal = function() {
       document.getElementById("photoModal").classList.add("hidden");
     };
+
+
+    const DISPLAY_PREF_KEY = "hdl_lost_found_display_pref_v1";
+
+    window.toggleDisplaySettingsPanel = function() {
+      const bar = document.getElementById("displaySettingsBar");
+      if (bar) bar.classList.toggle("hidden");
+    };
+
+    function syncScaleButtons(activeScale) {
+      document.querySelectorAll(".scale-preset-btn").forEach(btn => {
+        const isMatch = btn.dataset.scale === activeScale;
+        btn.className = isMatch
+          ? "scale-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-blue-600 bg-blue-600 text-white"
+          : "scale-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-100";
+      });
+    }
+
+    window.applyDisplaySettings = function() {
+      const fontSel = document.getElementById("fontFamilySelect");
+      const chosenFont = fontSel ? fontSel.value : "'Pretendard', sans-serif";
+      const currentScale = getComputedStyle(document.documentElement).getPropertyValue("--app-scale").trim() || "16.5px";
+      document.documentElement.style.setProperty("--app-font", chosenFont);
+      try {
+        localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify({ font: chosenFont, scale: currentScale }));
+      } catch (_) {}
+    };
+
+    window.setDisplayScale = function(scaleVal) {
+      document.documentElement.style.setProperty("--app-scale", scaleVal);
+      syncScaleButtons(scaleVal);
+      const fontSel = document.getElementById("fontFamilySelect");
+      const chosenFont = fontSel ? fontSel.value : "'Pretendard', sans-serif";
+      try {
+        localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify({ font: chosenFont, scale: scaleVal }));
+      } catch (_) {}
+    };
+
+    window.resetDisplaySettings = function() {
+      const defaultFont = "'Pretendard', sans-serif";
+      const defaultScale = "16.5px";
+      const fontSel = document.getElementById("fontFamilySelect");
+      if (fontSel) fontSel.value = defaultFont;
+      document.documentElement.style.setProperty("--app-font", defaultFont);
+      document.documentElement.style.setProperty("--app-scale", defaultScale);
+      syncScaleButtons(defaultScale);
+      try {
+        localStorage.removeItem(DISPLAY_PREF_KEY);
+      } catch (_) {}
+    };
+
+    (function initDisplaySettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DISPLAY_PREF_KEY) || "null");
+        if (saved && saved.font) {
+          document.documentElement.style.setProperty("--app-font", saved.font);
+          const fontSel = document.getElementById("fontFamilySelect");
+          if (fontSel) fontSel.value = saved.font;
+        }
+        if (saved && saved.scale) {
+          document.documentElement.style.setProperty("--app-scale", saved.scale);
+          syncScaleButtons(saved.scale);
+        } else {
+          syncScaleButtons("16.5px");
+        }
+      } catch (_) {
+        syncScaleButtons("16.5px");
+      }
+    })();
 
     function escapeHtml(str) {
       return String(str || "")
