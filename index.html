@@ -3818,16 +3818,28 @@
         grid.innerHTML = storedList.map(item => {
           const foundMs = item.createdAtMs || item.approvedAtMs || Date.now();
           const foundDateTimeStr = formatPublicFoundDateTime(foundMs);
+          const receivedDateStr = formatKoreanDateTime(foundMs).slice(0, 10);
+          const itemNumText = item.itemNumber ? `#${item.itemNumber}` : "#미채번";
+          const catText = item.category || "미분류";
+          const storagePlaceText = extractFieldFromMemo(item.memo, "보관") || "학생안전부";
+          const remDays = getRemainingDays(item);
+          const isCash = item.category === "현금";
+          const remBadgeText = isCash ? "연말까지 보관" : `남은 보관 ${remDays}일`;
+          const remBadgeClass = isCash
+            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+            : (remDays <= 5 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-amber-50 text-amber-800 border-amber-200");
+
           const imgSrc = toThumbnailUrl(item.photoUrl || "");
           const safeTitle = maskStudentNameForPublic(item.itemName || "");
           const safeLoc = maskStudentNameForPublic(item.location || "");
           const safeMemo = sanitizePublicMemoText(item.memo || "");
+          const modalTitle = `${itemNumText} ${safeTitle}`;
 
           if (isCompactMode) {
             return `
               <article class="p-3.5 hover:bg-slate-50 transition flex items-start justify-between gap-3">
                 <div class="flex items-start gap-3 min-w-0 flex-1">
-                  <button type="button" ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeTitle)}')"` : "disabled"}
+                  <button type="button" ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')"` : "disabled"}
                     title="${imgSrc ? "클릭하면 사진이 크게 열립니다" : "사진 없음"}"
                     class="w-14 h-14 rounded-xl border border-slate-200 bg-slate-100 flex items-center justify-center shrink-0 overflow-hidden mt-0.5 ${imgSrc ? "cursor-pointer hover:ring-2 hover:ring-blue-400" : "cursor-default"}">
                     ${imgSrc
@@ -3836,16 +3848,21 @@
                     }
                   </button>
                   <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-mono text-[11px] font-extrabold">${escapeHtml(itemNumText)}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">${escapeHtml(catText)}</span>
+                      <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${remBadgeClass}">${escapeHtml(remBadgeText)}</span>
+                    </div>
                     <h3 class="text-sm font-extrabold text-slate-900 break-words">${escapeHtml(safeTitle || "-")}</h3>
                     <div class="text-xs text-slate-600 space-y-0.5">
-                      <p>습득일시: <strong class="font-semibold text-slate-800">${escapeHtml(foundDateTimeStr || "-")}</strong></p>
-                      <p>습득 장소: <strong class="font-bold text-slate-800">${escapeHtml(safeLoc || "-")}</strong></p>
+                      <p>습득일시: <strong class="font-semibold text-slate-800">${escapeHtml(foundDateTimeStr || "-")}</strong> · 접수일: <strong class="font-semibold text-slate-800">${escapeHtml(receivedDateStr || "-")}</strong></p>
+                      <p>습득 장소: <strong class="font-bold text-slate-800">${escapeHtml(safeLoc || "-")}</strong> · 보관 장소: <strong class="font-bold text-blue-800">${escapeHtml(storagePlaceText)}</strong></p>
                       <p class="break-words">특징: <span class="text-slate-800">${escapeHtml(safeMemo || "-")}</span></p>
                     </div>
                   </div>
                 </div>
                 ${imgSrc
-                  ? `<button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeTitle)}')" class="shrink-0 text-[11px] font-bold text-blue-600 hover:underline">🔍 사진 확대</button>`
+                  ? `<button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')" class="shrink-0 text-[11px] font-bold text-blue-600 hover:underline">🔍 사진 확대</button>`
                   : ""
                 }
               </article>
@@ -3855,21 +3872,27 @@
           return `
             <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
               <div class="relative h-40 bg-slate-50 border-b border-slate-100 flex items-center justify-center p-2 ${imgSrc ? "cursor-pointer group" : ""}"
-                ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(safeTitle)}')"` : ""}>
+                ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')"` : ""}>
                 ${imgSrc
                   ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeTitle)}" loading="lazy" class="max-h-full max-w-full object-contain rounded-lg transition-transform duration-150 group-hover:scale-[1.03]" />`
                   : `<div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">사진 없음</div>`
                 }
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-blue-600 text-white font-mono text-[11px] font-extrabold shadow-sm">${escapeHtml(itemNumText)}</span>
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-white/95 text-slate-700 border border-slate-200 text-[11px] font-bold shadow-sm">${escapeHtml(catText)}</span>
                 ${imgSrc
                   ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/70 text-white text-[10px] font-semibold">🔍 클릭해 확대</span>`
                   : ""
                 }
               </div>
               <div class="p-3.5 flex-1 flex flex-col space-y-2">
-                <h3 class="text-sm font-extrabold text-slate-900 break-words">${escapeHtml(safeTitle || "-")}</h3>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-extrabold text-slate-900 break-words">${escapeHtml(safeTitle || "-")}</h3>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full border text-[11px] font-bold ${remBadgeClass}">${escapeHtml(remBadgeText)}</span>
+                </div>
                 <div class="text-xs text-slate-600 space-y-1">
-                  <p>습득일시: <strong class="font-semibold text-slate-800">${escapeHtml(foundDateTimeStr || "-")}</strong></p>
+                  <p>습득일시: <strong class="font-semibold text-slate-800">${escapeHtml(foundDateTimeStr || "-")}</strong> · 접수일: <strong class="font-semibold text-slate-800">${escapeHtml(receivedDateStr || "-")}</strong></p>
                   <p>습득 장소: <strong class="font-bold text-slate-800">${escapeHtml(safeLoc || "-")}</strong></p>
+                  <p>보관 장소: <strong class="font-bold text-blue-800">${escapeHtml(storagePlaceText)}</strong></p>
                 </div>
                 <p class="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5 break-words">특징: <span class="text-slate-800">${escapeHtml(safeMemo || "-")}</span></p>
               </div>
