@@ -2126,6 +2126,7 @@
       try {
         await updateDoc(doc(db, "lostItems", docId), {
           lostReportApproved: true,
+          status: "찾는 중",
           approvedAtMs: Date.now()
         });
         alert("분실물 신고가 승인되어 '분실물 찾기 게시판'에 게시되었습니다.");
@@ -3822,619 +3823,75 @@
       }
     };
 
-    const qItems = query(itemsCol, orderBy("createdAtMs", "desc"));
-    onSnapshot(qItems, (snapshot) => {
-      allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-      renderPublicFeed();
-      updateBadgesAndAdmin();
-    });
-
-    function getRemainingDays(createdAtMs) {
-      if (!createdAtMs) return 30;
-      const elapsedDays = Math.floor((Date.now() - createdAtMs) / (1000 * 60 * 60 * 24));
-      return Math.max(0, 30 - elapsedDays);
-    }
-
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function extractFieldFromMemo(memoText, label) {
-      const m = String(memoText || "").match(new RegExp(label + "\\s*[:：]\\s*([^/]+)"));
-      return m ? m[1].trim() : "";
-    }
-
-    function isLostReportFound(item) {
-      return Boolean(item?.lostFoundCompleted || item?.status === "찾음(완료)" || item?.status === "반환완료");
-    }
-
-    function formatDisplayDate(ms) {
-      if (!ms) return "-";
-      const d = new Date(ms);
-      if (Number.isNaN(d.getTime())) return "-";
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    let selectedLostBoardCategory = "전체";
-    let lostBoardViewMode = "compact";
-
-    function syncLostBoardViewModeButtons() {
-      const photoBtn = document.getElementById("lostViewModePhotoBtn");
-      const compactBtn = document.getElementById("lostViewModeCompactBtn");
-      if (photoBtn) {
-        photoBtn.className = lostBoardViewMode === "photo"
-          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition"
-          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
-      }
-      if (compactBtn) {
-        compactBtn.className = lostBoardViewMode === "compact"
-          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition"
-          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
-      }
-    }
-
-    window.setLostBoardViewMode = function(mode) {
-      lostBoardViewMode = mode === "compact" ? "compact" : "photo";
-      syncLostBoardViewModeButtons();
-      renderApprovedLostBoard();
-    };
-
-    window.clearLostBoardSearch = function() {
-      const el = document.getElementById("lostBoardSearchInput");
-      if (el) el.value = "";
-      renderApprovedLostBoard();
-    };
-
-    window.resetLostBoardFilters = function() {
-      selectedLostBoardCategory = "전체";
-      document.querySelectorAll("#lostBoardCategoryTabs .chip-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.cat === "전체");
-      });
-      const searchEl = document.getElementById("lostBoardSearchInput");
-      if (searchEl) searchEl.value = "";
-      const progEl = document.getElementById("lostBoardProgressFilter");
-      if (progEl) progEl.value = "all";
-      const sortEl = document.getElementById("lostBoardSortSelect");
-      if (sortEl) sortEl.value = "newest";
-      const photoOnlyEl = document.getElementById("lostBoardPhotoOnlyCheck");
-      if (photoOnlyEl) photoOnlyEl.checked = false;
-      renderApprovedLostBoard();
-    };
-
-    function renderApprovedLostBoard() {
-      const grid = document.getElementById("approvedLostBoardGrid");
-      const emptyEl = document.getElementById("approvedLostBoardEmpty");
-      const countEl = document.getElementById("approvedLostCount");
-      const searchingCountEl = document.getElementById("searchingLostCount");
-      const headerBadgeEl = document.getElementById("lostBoardBadgeHeader");
-      const inlineCountEl = document.getElementById("approvedLostCountInline");
-      const summaryEl = document.getElementById("lostBoardResultSummary");
-      const searchClearBtn = document.getElementById("lostBoardSearchClear");
-      if (!grid || !emptyEl || !countEl) return;
-
-      const allApprovedLost = allItems.filter(i => i.postType === "lostReport" && i.lostReportApproved === true);
-      const totalApprovedCount = allApprovedLost.length;
-      const searchingTotalCount = allApprovedLost.filter(i => !isLostReportFound(i)).length;
-
-      countEl.textContent = String(totalApprovedCount);
-      if (searchingCountEl) searchingCountEl.textContent = String(searchingTotalCount);
-      if (headerBadgeEl) headerBadgeEl.textContent = String(searchingTotalCount);
-      const headerBadgeMobEl = document.getElementById("lostBoardBadgeHeaderMobile");
-      if (headerBadgeMobEl) headerBadgeMobEl.textContent = String(searchingTotalCount);
-      if (inlineCountEl) inlineCountEl.textContent = String(searchingTotalCount);
-
-      const keywordRaw = (document.getElementById("lostBoardSearchInput")?.value || "").trim().toLowerCase();
-      if (searchClearBtn) searchClearBtn.classList.toggle("hidden", !keywordRaw);
-
-      const progressFilter = document.getElementById("lostBoardProgressFilter")?.value || "all";
-      const sortMode = document.getElementById("lostBoardSortSelect")?.value || "newest";
-      const photoOnly = Boolean(document.getElementById("lostBoardPhotoOnlyCheck")?.checked);
-
-      let filtered = allApprovedLost.filter(item => {
-        if (selectedLostBoardCategory !== "전체") {
-          const itemCatNorm = normalizeFilterToken(item.category);
-          const selectedCatNorm = normalizeFilterToken(selectedLostBoardCategory);
-          if (itemCatNorm !== selectedCatNorm) return false;
-        }
-        const foundDone = isLostReportFound(item);
-        if (progressFilter === "searching" && foundDone) return false;
-        if (progressFilter === "found" && !foundDone) return false;
-
-        if (photoOnly && !String(item.photoUrl || "").trim()) return false;
-
-        if (keywordRaw) {
-          const whoVal = item.reporterStudent || item.finderStudent || "";
-          const whenVal = item.lostWhen || extractFieldFromMemo(item.memo, "분실시기") || "";
-          const hay = [
-            whoVal,
-            item.itemName || "",
-            item.category || "",
-            item.location || "",
-            whenVal,
-            item.memo || ""
-          ].join(" ").toLowerCase();
-          if (!hay.includes(keywordRaw)) return false;
-        }
-        return true;
-      });
-
-      if (sortMode === "oldest") {
-        filtered.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
-      } else if (sortMode === "searchingFirst") {
-        filtered.sort((a, b) => {
-          const aDone = isLostReportFound(a) ? 1 : 0;
-          const bDone = isLostReportFound(b) ? 1 : 0;
-          if (aDone !== bDone) return aDone - bDone;
-          return (b.createdAtMs || 0) - (a.createdAtMs || 0);
-        });
-      } else {
-        filtered.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-      }
-
-      if (summaryEl) {
-        summaryEl.textContent = `검색 결과 ${filtered.length}건 (전체 ${totalApprovedCount}건 중 찾는 중 ${searchingTotalCount}건)`;
-      }
-
-      if (filtered.length === 0) {
-        grid.innerHTML = "";
-        emptyEl.classList.remove("hidden");
-        return;
-      }
-
-      emptyEl.classList.add("hidden");
-      const isCompactMode = lostBoardViewMode === "compact";
-      grid.className = isCompactMode
-        ? "bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200 overflow-hidden shadow-sm"
-        : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
-
-      grid.innerHTML = filtered.map((item, idx) => {
-        const whoText = filterNeutralityAndRewardText(item.reporterStudent || item.finderStudent || "학생 미기재").cleanedText || "학생 미기재";
-        const whenText = filterNeutralityAndRewardText(item.lostWhen || extractFieldFromMemo(item.memo, "분실시기") || "미기재").cleanedText || "미기재";
-        const whereText = filterNeutralityAndRewardText(item.location || "미기재").cleanedText || "미기재";
-        const titleText = filterNeutralityAndRewardText(item.itemName || "").cleanedText || "분실 물품";
-        const cleanMemoOnly = filterNeutralityAndRewardText(
-          String(item.memo || "")
-            .replace(/분실시기\s*[:：]\s*[^/]+(\/\s*)?/g, "")
-            .replace(/사진유형\s*[:：]\s*[^/]+(\/\s*)?/g, "")
-            .trim()
-        ).cleanedText;
-        const rawSrc = String(item.photoUrl || "").trim();
-        const imgSrc = rawSrc
-          ? (rawSrc.startsWith("data:") ? rawSrc : toThumbnailUrl(rawSrc))
-          : "";
-        const foundDone = isLostReportFound(item);
-        const postNumber = filtered.length - idx;
-        const createdDateStr = formatDisplayDate(item.createdAtMs);
-        const modalTitle = `[분실신고] ${titleText} (${whoText})`;
-
-        const actionButtonsHtml = `
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="toggleLostReportFoundStatus('${item.id}')"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold border transition ${foundDone
-                ? "bg-white hover:bg-slate-100 text-slate-700 border-slate-300"
-                : "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600 shadow-sm"}">
-              ${foundDone ? "↩️ 찾는 중 복귀" : "✅ 찾음(완료)"}
-            </button>
-            <button type="button" onclick="openLostPostEditByAuthorOrAdmin('${item.id}')"
-              class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">
-              ✏️ 수정
-            </button>
-            <button type="button" onclick="deleteLostPostByAuthorOrAdmin('${item.id}')"
-              class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold">
-              🗑️ 삭제
-            </button>
-          </div>
-        `;
-
-        if (isCompactMode) {
-          return `
-            <article class="px-3.5 py-3 hover:bg-amber-50/40 transition flex items-start gap-3 ${foundDone ? "bg-emerald-50/35" : ""}">
-              <div class="relative w-12 h-12 rounded-xl border border-amber-200 bg-amber-50 flex items-center justify-center shrink-0 overflow-hidden mt-0.5">
-                ${imgSrc
-                  ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(titleText)}" loading="lazy" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')" class="w-full h-full object-cover cursor-pointer" />
-                     <button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')" title="사진 크게 보기"
-                       class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded bg-slate-900/80 hover:bg-amber-600 text-white text-[9px] leading-none flex items-center justify-center shadow">🔍</button>`
-                  : `<span class="text-[10px] text-amber-700 font-extrabold">No.${postNumber}</span>`
-                }
-              </div>
-              <div class="min-w-0 flex-1 space-y-1.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md font-extrabold text-[11px] ${foundDone ? "bg-emerald-600 text-white" : "bg-amber-500 text-white"}">
-                    ${foundDone ? "✅ 찾음(완료)" : "🔎 찾는 중"}
-                  </span>
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(item.category || "기타")}</span>
-                  <h3 class="text-sm font-extrabold text-slate-900 break-words">${escapeHtml(titleText)}</h3>
-                  <span class="text-[11px] text-slate-400 font-mono ml-auto">등록 ${escapeHtml(createdDateStr)}</span>
-                </div>
-                <div class="text-xs text-slate-700 flex flex-wrap gap-x-3 gap-y-0.5">
-                  <span>👤 <strong>누가:</strong> ${escapeHtml(whoText)}</span>
-                  <span>📍 <strong>어디서:</strong> ${escapeHtml(whereText)}</span>
-                  <span>🕒 <strong>언제:</strong> ${escapeHtml(whenText)}</span>
-                  ${cleanMemoOnly ? `<span class="text-slate-600">📝 <strong>특징:</strong> ${escapeHtml(cleanMemoOnly)}</span>` : ""}
-                </div>
-                <div class="pt-0.5 flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-[11px] text-amber-900 font-semibold">💡 발견 시 분실 학생에게 직접 전달 또는 학생안전부로 인계</span>
-                  ${actionButtonsHtml}
-                </div>
-              </div>
-            </article>
-          `;
-        }
-
-        return `
-          <article class="bg-white border ${foundDone ? "found-reported-card" : "border-amber-200"} rounded-2xl overflow-hidden shadow-sm flex flex-col">
-            ${imgSrc ? `
-              <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer group" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')">
-                <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(titleText)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg ${foundDone ? "bg-emerald-600" : "bg-amber-500"} text-white text-[11px] font-extrabold shadow">
-                  ${foundDone ? "✅ 찾음(완료)" : "🔎 찾는 중"}
-                </span>
-                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-900/75 text-white text-[10px] font-semibold">
-                  ${escapeHtml(item.lostPhotoType || "참고 사진")}
-                </span>
-              </div>
-            ` : `
-              <div class="px-4 pt-3.5 flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg ${foundDone ? "bg-emerald-600" : "bg-amber-500"} text-white text-[11px] font-extrabold">
-                  ${foundDone ? "✅ 찾음(완료)" : "🔎 찾는 중"}
-                </span>
-                <span class="text-[11px] text-slate-400 font-mono">등록 ${escapeHtml(createdDateStr)}</span>
-              </div>
-            `}
-            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-              <div class="space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(item.category || "기타")}</span>
-                  ${imgSrc ? `<span class="text-[11px] text-slate-400 font-mono">등록 ${escapeHtml(createdDateStr)}</span>` : ""}
-                </div>
-                <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(titleText)}</h3>
-                <div class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-xs text-slate-800 space-y-1">
-                  <div>👤 <strong>누가 (작성자):</strong> ${escapeHtml(whoText)}</div>
-                  <div>📍 <strong>어디서 (분실 장소):</strong> ${escapeHtml(whereText)}</div>
-                  <div>🕒 <strong>언제 (분실 시기):</strong> ${escapeHtml(whenText)}</div>
-                  ${cleanMemoOnly ? `<div class="text-slate-700 pt-0.5 border-t border-amber-200/60">📝 <strong>특징/메모:</strong> ${escapeHtml(cleanMemoOnly)}</div>` : ""}
-                </div>
-              </div>
-              <div class="pt-2 border-t border-slate-100 space-y-2">
-                <div class="text-[11px] font-semibold ${foundDone ? "text-emerald-800" : "text-amber-900"}">
-                  ${foundDone
-                    ? "🎉 주인에게 전달 또는 확인이 완료된 게시글입니다."
-                    : "💡 발견 시 분실 학생에게 직접 전달하거나 학생안전부실로 가져다주세요."}
-                </div>
-                ${actionButtonsHtml}
-              </div>
-            </div>
-          </article>
-        `;
-      }).join("");
-    }
-
-    window.clearPublicSearch = function() {
-      const el = document.getElementById("publicSearchInput");
-      if (el) el.value = "";
-      renderPublicFeed();
-    };
-
-    window.resetPublicFilters = function() {
-      selectedPublicCategory = "전체";
-      document.querySelectorAll("#publicCategoryTabs .chip-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.cat === "전체");
-      });
-      const searchEl = document.getElementById("publicSearchInput");
-      if (searchEl) searchEl.value = "";
-      const sortEl = document.getElementById("publicSortSelect");
-      if (sortEl) sortEl.value = "newest";
-      const startEl = document.getElementById("publicFilterStartDate");
-      if (startEl) startEl.value = "";
-      const endEl = document.getElementById("publicFilterEndDate");
-      if (endEl) endEl.value = "";
-      const photoOnlyEl = document.getElementById("publicPhotoOnlyCheck");
-      if (photoOnlyEl) photoOnlyEl.checked = false;
-      const namedOnlyEl = document.getElementById("publicNamedOnlyCheck");
-      if (namedOnlyEl) namedOnlyEl.checked = false;
-      const expOnlyEl = document.getElementById("publicExpiringOnlyCheck");
-      if (expOnlyEl) expOnlyEl.checked = false;
-      renderPublicFeed();
-    };
-
-    function renderPublicFeed() {
-      const grid = document.getElementById("publicFeedGrid");
-      const emptyEl = document.getElementById("publicEmptyState");
-      const totalCountEl = document.getElementById("publicTotalCount");
-      const summaryEl = document.getElementById("publicResultSummary");
-      const clearBtn = document.getElementById("publicSearchClear");
-
-      const storedItems = allItems.filter(i => i.postType !== "lostReport" && i.status === "보관중");
-      totalCountEl.textContent = storedItems.length;
-
-      const keywordRaw = (document.getElementById("publicSearchInput")?.value || "").trim();
-      const keyword = keywordRaw.toLowerCase();
-      if (clearBtn) clearBtn.classList.toggle("hidden", !keywordRaw);
-
-      const sortMode = document.getElementById("publicSortSelect")?.value || "newest";
-      const startDateStr = (document.getElementById("publicFilterStartDate")?.value || "").trim();
-      const endDateStr = (document.getElementById("publicFilterEndDate")?.value || "").trim();
-      const startMs = startDateStr ? new Date(startDateStr + "T00:00:00").getTime() : null;
-      const endMs = endDateStr ? new Date(endDateStr + "T23:59:59.999").getTime() : null;
-
-      const photoOnly = Boolean(document.getElementById("publicPhotoOnlyCheck")?.checked);
-      const namedOnly = Boolean(document.getElementById("publicNamedOnlyCheck")?.checked);
-      const expiringOnly = Boolean(document.getElementById("publicExpiringOnlyCheck")?.checked);
-
-      let filtered = storedItems.filter(item => {
-        if (selectedPublicCategory !== "전체") {
-          const itemCatNorm = normalizeFilterToken(item.category);
-          const selectedCatNorm = normalizeFilterToken(selectedPublicCategory);
-          if (itemCatNorm !== selectedCatNorm) return false;
-        }
-        if (photoOnly && !String(item.photoUrl || "").trim()) return false;
-        if (namedOnly && item.hasName !== "있음") return false;
-        if (expiringOnly) {
-          if (item.category === "현금") return false;
-          if (getRemainingDays(item.createdAtMs) > 5) return false;
-        }
-        const createdMs = Number(item.createdAtMs || 0);
-        if (startMs !== null && (!createdMs || createdMs < startMs)) return false;
-        if (endMs !== null && (!createdMs || createdMs > endMs)) return false;
-
-        if (keyword) {
-          const safePublicMemo = maskStudentNameForPublic(item.memo || "");
-          const hay = `#${item.itemNumber || ""} ${item.itemName || ""} ${item.location || ""} ${item.category || ""} ${safePublicMemo}`.toLowerCase();
-          if (!hay.includes(keyword)) return false;
-        }
-        return true;
-      });
-
-      if (sortMode === "oldest") {
-        filtered.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
-      } else if (sortMode === "expiring") {
-        filtered.sort((a, b) => {
-          const remA = a.category === "현금" ? 999 : getRemainingDays(a.createdAtMs);
-          const remB = b.category === "현금" ? 999 : getRemainingDays(b.createdAtMs);
-          return remA - remB;
-        });
-      } else {
-        filtered.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-      }
-
-      if (summaryEl) {
-        summaryEl.textContent = `검색 결과 ${filtered.length}건 (전체 보관 ${storedItems.length}건)`;
-      }
-
-      renderApprovedLostBoard();
-
-      if (filtered.length === 0) {
-        grid.innerHTML = "";
-        emptyEl.classList.remove("hidden");
-        return;
-      }
-
-      emptyEl.classList.add("hidden");
-      const isCompactMode = publicViewMode === "compact";
-      grid.className = isCompactMode
-        ? "bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200 overflow-hidden shadow-sm"
-        : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
-
-      grid.innerHTML = filtered.map(item => {
-        const rem = getRemainingDays(item.createdAtMs);
-        const isCash = item.category === "현금";
-        const remBadgeClass = isCash
-          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-          : (rem <= 5 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-blue-50 text-blue-700 border-blue-200");
-        const remBadgeText = isCash ? "연말 기증 보관" : `보관 ${rem}일 남음`;
-        const itemNumText = item.itemNumber ? `#${item.itemNumber}` : "접수완료";
-        const rawSrc = String(item.photoUrl || "").trim();
-        const imgSrc = rawSrc
-          ? (rawSrc.startsWith("data:") ? rawSrc : toThumbnailUrl(rawSrc))
-          : "";
-
-        const safeTitle = maskStudentNameForPublic(item.itemName || "");
-        const safeLoc = maskStudentNameForPublic(item.location || "");
-        const safeMemo = maskStudentNameForPublic(
-          String(item.memo || "")
-            .replace(/(?:습득|습득자|신고자|수령|수령자)\s*[:：]\s*[^/]+(\/\s*)?/g, "")
-            .replace(/보관\s*[:：]\s*[^/]+(\/\s*)?/g, "")
-            .trim()
-        );
-        const modalTitle = `${itemNumText} · ${safeTitle}`;
-        const foundDateTimeStr = item.createdAtMs ? formatKoreanDateTime(item.createdAtMs) : "-";
-        const receivedDateStr = item.createdAtMs ? formatKoreanDateTime(item.createdAtMs).slice(0, 10) : "-";
-        const storagePlaceText = extractFieldFromMemo(item.memo, "보관") || "학생안전부";
-        const catText = item.category || "기타";
-
-        if (isCompactMode) {
-          const detailLineParts = [
-            `습득 ${foundDateTimeStr || "-"}`,
-            `접수 ${receivedDateStr || "-"}`,
-            `장소 ${safeLoc || "-"}`,
-            `보관 ${storagePlaceText}`,
-            safeMemo && safeMemo !== "-" ? `특징 ${safeMemo}` : ""
-          ].filter(Boolean);
-          return `
-            <article class="px-3 py-2 hover:bg-slate-50 transition flex items-start gap-2.5">
-              <div class="relative w-11 h-11 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center shrink-0 overflow-hidden mt-0.5">
-                ${imgSrc
-                  ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeTitle)}" loading="lazy" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')" class="w-full h-full object-cover cursor-pointer" />
-                     <button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')" title="사진 크게 보기"
-                       class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded bg-slate-900/80 hover:bg-blue-600 text-white text-[9px] leading-none flex items-center justify-center shadow">🔍</button>`
-                  : `<span class="text-[9px] text-slate-400 font-semibold">무사진</span>`
-                }
-              </div>
-              <div class="min-w-0 flex-1 leading-snug">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-1.5 py-0.2 rounded bg-blue-600 text-white font-mono text-[10px] font-extrabold shrink-0">${escapeHtml(itemNumText)}</span>
-                  <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold shrink-0">${escapeHtml(catText)}</span>
-                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 break-words">${escapeHtml(safeTitle || "-")}</h3>
-                  <span class="ml-auto px-1.5 py-0.2 rounded border text-[10px] font-bold shrink-0 ${remBadgeClass}">${escapeHtml(remBadgeText)}</span>
-                </div>
-                <p class="text-[11px] text-slate-600 break-words mt-0.5 leading-snug">
-                  ${escapeHtml(detailLineParts.join(" · "))}
-                </p>
-              </div>
-            </article>
-          `;
-        }
-
-        return `
-          <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
-            <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden ${imgSrc ? "cursor-pointer group" : "flex items-center justify-center"}" ${imgSrc ? `onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(modalTitle)}')"` : ""}>
-              ${imgSrc
-                ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(safeTitle)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />`
-                : `<div class="text-center text-slate-400 p-4"><div class="text-2xl mb-1">📦</div><div class="text-xs font-medium">사진 미등록</div></div>`
-              }
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white font-mono text-xs font-extrabold shadow">
-                ${escapeHtml(itemNumText)}
-              </span>
-              ${item.hasName === "있음" ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow">🏷️ 이름표 있음</span>` : ""}
-            </div>
-            <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">${escapeHtml(item.category || "기타")}</span>
-                  <span class="px-2 py-0.5 rounded-md border text-[11px] font-bold ${remBadgeClass}">${escapeHtml(remBadgeText)}</span>
-                </div>
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(safeTitle)}</h3>
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 space-y-1">
-                  <div><span class="font-bold text-slate-500">관리번호:</span> <span class="font-mono font-bold text-slate-900">${escapeHtml(itemNumText)}</span> · <span class="font-bold text-slate-500">분류:</span> ${escapeHtml(item.category || "기타")}</div>
-                  <div><span class="font-bold text-slate-500">습득일시:</span> ${escapeHtml(foundDateTimeStr)}</div>
-                  <div><span class="font-bold text-slate-500">습득장소:</span> ${escapeHtml(safeLoc || "-")}</div>
-                  <div><span class="font-bold text-slate-500">보관장소:</span> ${escapeHtml(storagePlaceText)} · <span class="font-bold text-slate-500">접수일:</span> ${escapeHtml(receivedDateStr)}</div>
-                  ${safeMemo && safeMemo !== "-" ? `<div class="pt-0.5 border-t border-slate-200/80"><span class="font-bold text-slate-500">특징:</span> ${escapeHtml(safeMemo)}</div>` : ""}
-                </div>
-              </div>
-              <div class="pt-2 border-t border-slate-100 text-[11px] text-blue-700 font-semibold">
-                학생안전부실에서 ${escapeHtml(itemNumText)} 번호로 수령하세요
-              </div>
-            </div>
-          </article>
-        `;
-      }).join("");
-    }
-
-    function updateBadgesAndAdmin() {
-      const pendingCount = allItems.filter(i => i.status === "대기중" || (i.postType === "lostReport" && i.lostReportApproved !== true)).length;
-      const badge = document.getElementById("pendingBadgeHeader");
-      if (pendingCount > 0) {
-        badge.textContent = pendingCount;
-        badge.classList.remove("hidden");
-      } else {
-        badge.classList.add("hidden");
-      }
-      const badgeMob = document.getElementById("pendingBadgeHeaderMobile");
-      if (badgeMob) {
-        if (pendingCount > 0) {
-          badgeMob.textContent = pendingCount;
-          badgeMob.classList.remove("hidden");
-        } else {
-          badgeMob.classList.add("hidden");
-        }
-      }
-      if (isAdminLoggedIn) {
-        renderAdminLists();
-      }
-    }
-
     window.toggleStoredSelection = function(docId, checked) {
-      if (checked) {
-        selectedStoredIds.add(docId);
-      } else {
-        selectedStoredIds.delete(docId);
-      }
-      updateSelectedStoredCounter();
+      if (checked) selectedStoredIds.add(docId);
+      else selectedStoredIds.delete(docId);
+      const countEl = document.getElementById("selectedStoredCount");
+      if (countEl) countEl.textContent = String(selectedStoredIds.size);
     };
 
     window.toggleSelectAllStored = function(checked) {
-      const checkboxes = document.querySelectorAll(".stored-item-checkbox");
-      checkboxes.forEach(cb => {
-        cb.checked = checked;
-        const id = cb.dataset.id;
-        if (checked) selectedStoredIds.add(id);
-        else selectedStoredIds.delete(id);
+      const filteredStored = getFilteredStoredItems();
+      filteredStored.forEach(item => {
+        if (checked) selectedStoredIds.add(item.id);
+        else selectedStoredIds.delete(item.id);
       });
-      updateSelectedStoredCounter();
-    };
-
-    function updateSelectedStoredCounter() {
-      const countEl = document.getElementById("selectedStoredCount");
-      if (countEl) countEl.textContent = selectedStoredIds.size;
-      const checkboxes = Array.from(document.querySelectorAll(".stored-item-checkbox"));
-      const selectAllEl = document.getElementById("adminSelectAllStored");
-      if (selectAllEl) {
-        selectAllEl.checked = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
-      }
-    }
-
-    window.clearAdminDateFilter = function() {
-      const s = document.getElementById("adminFilterStartDate");
-      const e = document.getElementById("adminFilterEndDate");
-      const q = document.getElementById("adminStoredSearchInput");
-      if (s) s.value = "";
-      if (e) e.value = "";
-      if (q) q.value = "";
       renderAdminLists();
     };
 
     window.deleteSelectedStoredItems = async function() {
-      const ids = Array.from(selectedStoredIds);
-      if (ids.length === 0) {
-        alert("삭제할 항목을 먼저 체크박스로 선택해 주세요.");
+      const targetIds = Array.from(selectedStoredIds);
+      if (targetIds.length === 0) {
+        alert("삭제할 항목을 먼저 체크해 주세요.");
         return;
       }
-      if (!confirm(`선택한 ${ids.length}개 항목을 목록에서 완전히 삭제하시겠습니까?`)) return;
-
+      if (!confirm(`선택한 ${targetIds.length}개 항목을 영구 삭제하시겠습니까?`)) return;
       try {
-        for (const id of ids) {
+        for (const id of targetIds) {
           await deleteDoc(doc(db, "lostItems", id));
         }
-        const idSet = new Set(ids);
-        allItems = allItems.filter(i => !idSet.has(i.id));
         selectedStoredIds.clear();
-        renderPublicFeed();
-        updateBadgesAndAdmin();
-        alert(`선택한 ${ids.length}건이 삭제되었습니다.`);
+        alert(`선택한 ${targetIds.length}건이 삭제되었습니다.`);
       } catch (err) {
-        alert("선택 삭제 중 오류: " + err.message);
+        alert("선택 삭제 중 오류가 발생했습니다: " + err.message);
       }
     };
 
+    window.clearAdminDateFilter = function() {
+      const startEl = document.getElementById("adminFilterStartDate");
+      const endEl = document.getElementById("adminFilterEndDate");
+      if (startEl) startEl.value = "";
+      if (endEl) endEl.value = "";
+      renderAdminLists();
+    };
+
     window.resetAllLostItemsWithPassword = async function() {
+      if (!settingsLoaded) {
+        await Promise.race([settingsLoadedPromise, new Promise((r) => setTimeout(r, 1500))]);
+      }
       if (!configuredAdminPinHash) {
-        alert("먼저 관리자 비밀번호를 설정한 뒤 전체 초기화를 이용할 수 있습니다.");
+        alert("먼저 관리자 비밀번호를 설정해 주세요.");
         return;
       }
-
-      const entered = prompt("⚠️ 경고: 등록된 모든 분실물 목록(보관중·대기중·반환/폐기 내역)이 삭제되며 관리번호 카운터가 0으로 초기화됩니다.\n계속하려면 관리자 비밀번호를 입력하세요.");
-      if (entered === null) return;
-
-      const enteredHash = await hashPin(entered);
-      if (enteredHash !== configuredAdminPinHash) {
-        alert("관리자 비밀번호가 일치하지 않습니다. 초기화가 취소되었습니다.");
+      const pw = prompt("⚠️ 경고: 등록된 모든 분실물 데이터(보관중·대기중·반환/폐기 내역)와 번호 카운터가 영구 삭제됩니다.\n계속하려면 관리자 비밀번호를 입력하세요.");
+      if (pw === null) return;
+      const inputHash = await hashPin(pw);
+      if (inputHash !== configuredAdminPinHash) {
+        alert("관리자 비밀번호가 일치하지 않습니다.");
         return;
       }
-
-      if (!confirm(`정말로 현재 등록된 전체 ${allItems.length}건의 데이터를 모두 삭제하시겠습니까? (이 작업은 되돌릴 수 없습니다)`)) {
+      if (!confirm(`현재 저장된 총 ${allItems.length}건의 데이터를 정말 모두 삭제하고 번호를 #1부터 초기화하시겠습니까?`)) {
         return;
       }
 
       try {
-        const snapshotIds = allItems.map(i => i.id);
-        for (const id of snapshotIds) {
-          await deleteDoc(doc(db, "lostItems", id));
+        const snapshotItems = [...allItems];
+        for (const item of snapshotItems) {
+          await deleteDoc(doc(db, "lostItems", item.id));
         }
         await setDoc(counterDocRef, { lastNumber: 0 }, { merge: true });
-        allItems = [];
         selectedStoredIds.clear();
-        renderPublicFeed();
-        updateBadgesAndAdmin();
-        alert("모든 등록 목록과 관리번호가 초기화되었습니다.");
+        alert("모든 분실물 데이터가 삭제되고 번호가 초기화되었습니다.");
       } catch (err) {
         alert("전체 초기화 중 오류: " + err.message);
       }
@@ -4450,30 +3907,33 @@
       return `${yyyy}-${mm}-${dd}`;
     }
 
-    let editUploadedPhotoUrl = "";
+    function extractFieldFromMemo(memo, prefix) {
+      const m = String(memo || "").match(new RegExp(`${prefix}\\s*[:：]\\s*([^/]+)`));
+      return m ? m[1].trim() : "";
+    }
 
     window.openAdminEditModal = function(docId) {
-      const target = allItems.find(i => i.id === docId);
-      if (!target) return;
+      const item = allItems.find(i => i.id === docId);
+      if (!item) return;
 
-      editUploadedPhotoUrl = "";
-      document.getElementById("editDocId").value = target.id;
-      document.getElementById("editItemNumber").value = target.itemNumber ?? "";
-      document.getElementById("editCategory").value = target.category || "학용품·잡화";
-      document.getElementById("editStatus").value = target.status || "보관중";
-      document.getElementById("editItemName").value = target.itemName || "";
-      document.getElementById("editLocation").value = target.location || "";
-      document.getElementById("editHasName").value = target.hasName || "없음";
-      document.getElementById("editCreatedDate").value = toDateInputValue(target.createdAtMs);
-      document.getElementById("editReturnedDate").value = toDateInputValue(target.returnedAtMs);
-      document.getElementById("editFinder").value = target.finderStudent || target.reporterStudent || target.finder || extractFieldFromMemo(target.memo, "습득") || "";
-      document.getElementById("editRecipient").value = target.recipient || extractFieldFromMemo(target.memo, "수령") || "";
-      document.getElementById("editMemo").value = target.memo || "";
-      document.getElementById("editPhotoUrl").value = target.photoUrl || "";
-      document.getElementById("editPhotoStatus").textContent = target.photoUrl ? "현재 사진이 등록되어 있습니다." : "등록된 사진이 없습니다.";
-      document.getElementById("editModalSubtitle").textContent = target.itemNumber
-        ? `접수번호 #${target.itemNumber} 항목 상세 편집`
-        : "미채번 항목 상세 편집";
+      document.getElementById("editDocId").value = item.id;
+      document.getElementById("editItemNumber").value = item.itemNumber ?? "";
+      document.getElementById("editCategory").value = item.category || "학용품·잡화";
+      document.getElementById("editStatus").value = item.status || "보관중";
+      document.getElementById("editItemName").value = item.itemName || "";
+      document.getElementById("editLocation").value = item.location || "";
+      document.getElementById("editHasName").value = item.hasName || "없음";
+      document.getElementById("editCreatedDate").value = toDateInputValue(item.createdAtMs);
+      document.getElementById("editReturnedDate").value = toDateInputValue(item.returnedAtMs || item.receivedDateMs);
+      const savedFinders = (Array.isArray(item.finderStudents) && item.finderStudents.length > 0)
+        ? item.finderStudents.join(", ")
+        : (item.finderStudent || item.reporterStudent || item.finder || extractFieldFromMemo(item.memo, "습득") || "");
+      document.getElementById("editFinder").value = savedFinders;
+      document.getElementById("editRecipient").value = item.recipient || extractFieldFromMemo(item.memo, "수령") || "";
+      document.getElementById("editMemo").value = item.memo || "";
+      document.getElementById("editPhotoUrl").value = item.photoUrl || "";
+      document.getElementById("editPhotoStatus").textContent = item.photoUrl ? "현재 사진 등록됨" : "등록된 사진 없음";
+      document.getElementById("editModalSubtitle").textContent = `관리번호 #${item.itemNumber ?? "미채번"} · ${item.itemName || ""}`;
 
       document.getElementById("adminEditModal").classList.remove("hidden");
     };
@@ -4486,12 +3946,12 @@
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       const statusEl = document.getElementById("editPhotoStatus");
-      statusEl.textContent = "새 사진 압축 중...";
+      statusEl.textContent = "새 사진 압축 및 Google Drive 업로드 중...";
 
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
-        img.onload = function() {
+        img.onload = async function() {
           const maxWidth = 800;
           let width = img.width;
           let height = img.height;
@@ -4502,21 +3962,34 @@
           const canvas = document.createElement("canvas");
           canvas.width = width;
           canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
-          editUploadedPhotoUrl = canvas.toDataURL("image/jpeg", 0.72);
-          statusEl.textContent = "새 사진 준비 완료 (저장 버튼을 누르면 Google Drive에 업로드됩니다)";
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.72);
+          try {
+            const editDocId = document.getElementById("editDocId")?.value || "";
+            const targetItem = allItems.find(i => i.id === editDocId);
+            const editNumRaw = document.getElementById("editItemNumber")?.value.trim();
+            const editNum = editNumRaw ? parseInt(editNumRaw, 10) : (targetItem?.itemNumber ?? null);
+            const editName = (document.getElementById("editItemName")?.value || targetItem?.itemName || "").trim();
+            const editDateStr = (document.getElementById("editCreatedDate")?.value || "").trim();
+            const editMs = editDateStr ? new Date(editDateStr + "T12:00:00").getTime() : (targetItem?.createdAtMs || Date.now());
+            const uploadedUrl = await uploadToGoogleDrive(
+              { dataUrl: compressed, fileName: "hdl_edit_" + Date.now() + ".jpg" },
+              {
+                itemNumber: Number.isFinite(editNum) && editNum > 0 ? editNum : null,
+                createdAtMs: Number.isNaN(editMs) ? Date.now() : editMs,
+                itemName: editName,
+                ext: "jpg"
+              }
+            );
+            document.getElementById("editPhotoUrl").value = uploadedUrl;
+            statusEl.textContent = "새 사진 업로드 완료 (하단 저장 버튼을 눌러 반영)";
+          } catch (err) {
+            statusEl.textContent = "업로드 실패: " + err.message;
+          }
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
-    };
-
-    window.deleteFromEditModal = async function() {
-      const docId = document.getElementById("editDocId").value;
-      if (!docId) return;
-      closeAdminEditModal();
-      await window.deleteItemDoc(docId);
     };
 
     window.saveAdminItemEdit = async function(e) {
@@ -4530,7 +4003,9 @@
 
       try {
         const numRaw = document.getElementById("editItemNumber").value.trim();
-        const itemNumber = numRaw ? parseInt(numRaw, 10) : null;
+        const parsedNum = numRaw ? parseInt(numRaw, 10) : null;
+        const itemNumber = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : null;
+
         const category = document.getElementById("editCategory").value;
         const status = document.getElementById("editStatus").value;
         const itemName = document.getElementById("editItemName").value.trim();
@@ -4538,73 +4013,43 @@
         const hasName = document.getElementById("editHasName").value;
         const createdDateStr = document.getElementById("editCreatedDate").value;
         const returnedDateStr = document.getElementById("editReturnedDate").value;
-        const finderVal = (document.getElementById("editFinder")?.value || "").trim();
-        const recipientVal = (document.getElementById("editRecipient")?.value || "").trim();
+        const finder = document.getElementById("editFinder").value.trim();
+        const finderList = finder
+          ? Array.from(new Set(finder.split(/[,;/]+/).map(s => s.trim()).filter(Boolean)))
+          : [];
+        const recipient = document.getElementById("editRecipient").value.trim();
         const memo = document.getElementById("editMemo").value.trim();
-        let photoUrl = toThumbnailUrl(document.getElementById("editPhotoUrl").value.trim());
+        const rawPhotoUrl = document.getElementById("editPhotoUrl").value.trim();
+        const photoUrl = rawPhotoUrl.startsWith("data:image/") ? rawPhotoUrl : toThumbnailUrl(rawPhotoUrl);
 
-        const existingTarget = allItems.find(i => i.id === docId);
+        const existing = allItems.find(i => i.id === docId) || {};
         const createdAtMs = createdDateStr
           ? new Date(createdDateStr + "T12:00:00").getTime()
-          : (existingTarget?.createdAtMs || Date.now());
-
-        if (editUploadedPhotoUrl) {
-          photoUrl = await uploadToGoogleDrive({
-            dataUrl: editUploadedPhotoUrl,
-            fileName: ""
-          }, {
-            itemNumber,
-            createdAtMs,
-            itemName,
-            ext: "jpg"
-          });
-        } else if (photoUrl && !photoUrl.startsWith("data:")) {
-          const numChanged = (existingTarget?.itemNumber ?? null) !== itemNumber;
-          const nameChanged = String(existingTarget?.itemName || "").trim() !== itemName;
-          const dateChanged = toDateInputValue(existingTarget?.createdAtMs) !== createdDateStr;
-          if (numChanged || nameChanged || dateChanged) {
-            try {
-              const renamedInfo = await renameGoogleDriveFileIfNeeded({
-                photoUrl,
-                itemNumber,
-                createdAtMs,
-                itemName
-              });
-              if (renamedInfo.renamed && renamedInfo.photoUrl) {
-                photoUrl = renamedInfo.photoUrl;
-              }
-            } catch (_) {}
-          }
-        }
-
+          : (existing.createdAtMs || Date.now());
         const returnedAtMs = returnedDateStr
           ? new Date(returnedDateStr + "T12:00:00").getTime()
-          : (status === "반환완료" ? Date.now() : null);
+          : (status === "반환완료" ? (existing.returnedAtMs || Date.now()) : null);
 
         await updateDoc(doc(db, "lostItems", docId), {
-          itemNumber: Number.isFinite(itemNumber) && itemNumber > 0 ? itemNumber : null,
+          itemNumber,
           category,
           status,
           itemName,
           location,
           hasName,
-          finder: finderVal,
-          finderStudent: finderVal,
-          recipient: recipientVal,
+          finder,
+          finderStudent: finder,
+          finderStudents: finderList,
+          recipient,
           memo,
           photoUrl,
           createdAtMs,
-          returnedAtMs
+          returnedAtMs,
+          receivedDateMs: returnedAtMs
         });
 
-        if (Number.isFinite(itemNumber) && itemNumber > 0) {
-          await runTransaction(db, async (tx) => {
-            const snap = await tx.get(counterDocRef);
-            const cur = snap.exists() && typeof snap.data().lastNumber === "number" ? snap.data().lastNumber : 0;
-            if (itemNumber > cur) {
-              tx.set(counterDocRef, { lastNumber: itemNumber }, { merge: true });
-            }
-          });
+        if (itemNumber) {
+          await setDoc(counterDocRef, { lastNumber: itemNumber }, { merge: true });
         }
 
         closeAdminEditModal();
@@ -4616,82 +4061,640 @@
       }
     };
 
-    function splitMultipleStudentEntries(rawText) {
-      const normalized = String(rawText || "").replace(/\s+/g, " ").trim();
-      if (!normalized || normalized === "-" || normalized === "미기재") return [];
-      // 쉼표, 슬래시 등 기본 구분자 + 공백 없이 이어진 '학번 이름'(예: 10525 장서아10622 이수아) 및 공백 구분 여러 학번 분리
-      const withBoundaryDelimiters = normalized
-        .replace(/([가-힣a-zA-Z)])\s*(?=\d{4,5}\s*[가-힣])/g, "$1, ")
-        .replace(/(\d{4,5}\s*[가-힣]{2,4})\s+(?=\d{4,5}\s*[가-힣])/g, "$1, ");
-      return withBoundaryDelimiters
-        .split(/[,;/·&\n]+/)
-        .map(part => part.replace(/\s+/g, " ").trim())
-        .filter(part => part && part !== "-" && part !== "미기재");
+    window.deleteFromEditModal = async function() {
+      const docId = document.getElementById("editDocId").value;
+      if (!docId) return;
+      await deleteItemDoc(docId);
+      closeAdminEditModal();
+    };
+
+    function getDaysRemaining(item) {
+      const baseMs = item.approvedAtMs || item.createdAtMs || Date.now();
+      const elapsedDays = Math.floor((Date.now() - baseMs) / (1000 * 60 * 60 * 24));
+      return Math.max(0, 30 - elapsedDays);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    window.clearPublicSearch = function() {
+      const input = document.getElementById("publicSearchInput");
+      if (input) input.value = "";
+      renderPublicFeed();
+    };
+
+    window.resetPublicFilters = function() {
+      selectedPublicCategory = "전체";
+      document.querySelectorAll("#publicCategoryTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === "전체");
+      });
+      const searchEl = document.getElementById("publicSearchInput");
+      if (searchEl) searchEl.value = "";
+      const sortEl = document.getElementById("publicSortSelect");
+      if (sortEl) sortEl.value = "newest";
+      const startEl = document.getElementById("publicFilterStartDate");
+      if (startEl) startEl.value = "";
+      const endEl = document.getElementById("publicFilterEndDate");
+      if (endEl) endEl.value = "";
+      const photoOnly = document.getElementById("publicPhotoOnlyCheck");
+      if (photoOnly) photoOnly.checked = false;
+      const namedOnly = document.getElementById("publicNamedOnlyCheck");
+      if (namedOnly) namedOnly.checked = false;
+      const expOnly = document.getElementById("publicExpiringOnlyCheck");
+      if (expOnly) expOnly.checked = false;
+      renderPublicFeed();
+    };
+
+    let lostBoardViewMode = "compact";
+    let selectedLostBoardCategory = "전체";
+
+    function syncLostBoardViewModeButtons() {
+      const compactBtn = document.getElementById("lostViewModeCompactBtn");
+      const photoBtn = document.getElementById("lostViewModePhotoBtn");
+      if (compactBtn) {
+        compactBtn.className = lostBoardViewMode === "compact"
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition"
+          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
+      }
+      if (photoBtn) {
+        photoBtn.className = lostBoardViewMode === "photo"
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-600 text-white shadow-sm transition"
+          : "px-3 py-1 rounded-lg text-xs font-extrabold text-slate-700 hover:text-slate-900 transition";
+      }
+    }
+
+    window.setLostBoardViewMode = function(mode) {
+      lostBoardViewMode = mode === "photo" ? "photo" : "compact";
+      syncLostBoardViewModeButtons();
+      renderApprovedLostBoard();
+    };
+
+    window.clearLostBoardSearch = function() {
+      const inp = document.getElementById("lostBoardSearchInput");
+      if (inp) inp.value = "";
+      renderApprovedLostBoard();
+    };
+
+    window.resetLostBoardFilters = function() {
+      selectedLostBoardCategory = "전체";
+      document.querySelectorAll("#lostBoardCategoryTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === "전체");
+      });
+      const inp = document.getElementById("lostBoardSearchInput");
+      if (inp) inp.value = "";
+      const prog = document.getElementById("lostBoardProgressFilter");
+      if (prog) prog.value = "all";
+      const sortEl = document.getElementById("lostBoardSortSelect");
+      if (sortEl) sortEl.value = "newest";
+      const photoCheck = document.getElementById("lostBoardPhotoOnlyCheck");
+      if (photoCheck) photoCheck.checked = false;
+      renderApprovedLostBoard();
+    };
+
+    function isLostReportFound(item) {
+      return Boolean(item?.lostFoundCompleted || item?.status === "찾음(완료)");
+    }
+
+    function renderApprovedLostBoard() {
+      const grid = document.getElementById("approvedLostBoardGrid");
+      const empty = document.getElementById("approvedLostBoardEmpty");
+      const countEl = document.getElementById("approvedLostCount");
+      const searchingCountEl = document.getElementById("searchingLostCount");
+      const inlineCountEl = document.getElementById("approvedLostCountInline");
+      const headerBadgeEl = document.getElementById("lostBoardBadgeHeader");
+      const headerBadgeMobEl = document.getElementById("lostBoardBadgeHeaderMobile");
+      const summaryEl = document.getElementById("lostBoardResultSummary");
+      if (!grid || !empty) return;
+
+      const allApprovedLost = allItems
+        .filter(i => i.postType === "lostReport" && i.lostReportApproved === true);
+
+      const searchingTotal = allApprovedLost.filter(i => !isLostReportFound(i)).length;
+      if (countEl) countEl.textContent = String(allApprovedLost.length);
+      if (searchingCountEl) searchingCountEl.textContent = String(searchingTotal);
+      if (inlineCountEl) inlineCountEl.textContent = String(searchingTotal);
+      if (headerBadgeEl) headerBadgeEl.textContent = String(searchingTotal);
+      if (headerBadgeMobEl) headerBadgeMobEl.textContent = String(searchingTotal);
+
+      const searchInputEl = document.getElementById("lostBoardSearchInput");
+      const clearBtnEl = document.getElementById("lostBoardSearchClear");
+      const rawKeyword = (searchInputEl?.value || "").trim().toLowerCase();
+      if (clearBtnEl) clearBtnEl.classList.toggle("hidden", !rawKeyword);
+
+      const progressFilter = document.getElementById("lostBoardProgressFilter")?.value || "all";
+      const sortVal = document.getElementById("lostBoardSortSelect")?.value || "newest";
+      const photoOnly = Boolean(document.getElementById("lostBoardPhotoOnlyCheck")?.checked);
+
+      let filtered = [...allApprovedLost];
+
+      if (selectedLostBoardCategory !== "전체") {
+        const targetCat = normalizeFilterToken(selectedLostBoardCategory);
+        filtered = filtered.filter(i => normalizeFilterToken(i.category) === targetCat);
+      }
+
+      if (progressFilter === "searching") {
+        filtered = filtered.filter(i => !isLostReportFound(i));
+      } else if (progressFilter === "found") {
+        filtered = filtered.filter(i => isLostReportFound(i));
+      }
+
+      if (photoOnly) {
+        filtered = filtered.filter(i => Boolean(i.photoUrl));
+      }
+
+      if (rawKeyword) {
+        filtered = filtered.filter(i => {
+          const hay = [
+            i.reporterStudent,
+            i.itemName,
+            i.category,
+            i.location,
+            i.lostWhen,
+            i.memo
+          ].join(" ").toLowerCase();
+          return hay.includes(rawKeyword);
+        });
+      }
+
+      filtered.sort((a, b) => {
+        if (sortVal === "searchingFirst") {
+          const fa = isLostReportFound(a) ? 1 : 0;
+          const fb = isLostReportFound(b) ? 1 : 0;
+          if (fa !== fb) return fa - fb;
+        }
+        if (sortVal === "oldest") {
+          return (a.createdAtMs || 0) - (b.createdAtMs || 0);
+        }
+        return (b.approvedAtMs || b.createdAtMs || 0) - (a.approvedAtMs || a.createdAtMs || 0);
+      });
+
+      if (summaryEl) {
+        summaryEl.textContent = `게시글 총 ${allApprovedLost.length}건 중 ${filtered.length}건 표시`;
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      const isCompact = lostBoardViewMode === "compact";
+      grid.className = isCompact
+        ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
+        : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+
+      grid.innerHTML = filtered.map(item => {
+        const isFound = isLostReportFound(item);
+        const rawMemo = filterNeutralityAndRewardText(item.memo || "").cleanedText;
+        const whenText = item.lostWhen || extractFieldFromMemo(rawMemo, "분실시기") || "미기재";
+        const reporterText = filterNeutralityAndRewardText(item.reporterStudent || item.finderStudent || "학생(미기재)").cleanedText;
+        const featureOnlyMemo = rawMemo
+          .replace(/분실시기\s*[:：]\s*[^/]+(\s*\/\s*)?/g, "")
+          .replace(/사진유형\s*[:：]\s*[^/]+(\s*\/\s*)?/g, "")
+          .trim();
+        const photoTypeLabel = item.lostPhotoType || "참고 사진";
+        const dateLabel = item.createdAtMs ? new Date(item.createdAtMs).toLocaleDateString("ko-KR") : "";
+        const imgSrc = toThumbnailUrl(item.photoUrl);
+
+        const statusBadgeHtml = isFound
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold shrink-0">✅ 찾음(완료)</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold shrink-0">🔎 찾는 중</span>`;
+
+        const actionButtonsHtml = `
+          <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1.5">
+            <button type="button" onclick="toggleLostReportFoundStatus('${item.id}')"
+              class="flex-1 py-1.5 px-2.5 rounded-xl text-xs font-extrabold transition ${
+                isFound
+                  ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+              }">
+              ${isFound ? "↩️ 찾는 중으로 되돌리기" : "✅ 찾았어요! (완료 처리)"}
+            </button>
+            <button type="button" onclick="openLostPostEditByAuthorOrAdmin('${item.id}')"
+              class="py-1.5 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold shrink-0" title="작성자 비밀번호 또는 관리자로 수정">
+              ✏️ 수정
+            </button>
+            <button type="button" onclick="deleteLostPostByAuthorOrAdmin('${item.id}')"
+              class="py-1.5 px-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold shrink-0" title="작성자 비밀번호 또는 관리자로 삭제">
+              🗑️ 삭제
+            </button>
+          </div>
+        `;
+
+        if (isCompact) {
+          return `
+            <article class="bg-white border ${isFound ? "border-emerald-300 bg-emerald-50/30" : "border-amber-200"} rounded-xl p-3 shadow-sm flex flex-col justify-between gap-2">
+              <div class="space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0">${escapeHtml(item.category || "기타")}</span>
+                    <h4 class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(item.itemName)}</h4>
+                  </div>
+                  ${statusBadgeHtml}
+                </div>
+                <div class="grid grid-cols-1 gap-0.5 text-xs text-slate-700 bg-slate-50 rounded-lg p-2 border border-slate-100">
+                  <div><strong class="text-slate-900">👤 누가:</strong> ${escapeHtml(reporterText)}</div>
+                  <div><strong class="text-slate-900">📍 어디서:</strong> ${escapeHtml(item.location)}</div>
+                  <div><strong class="text-slate-900">🕒 언제:</strong> ${escapeHtml(whenText)}</div>
+                  ${featureOnlyMemo ? `<div><strong class="text-slate-900">📝 특징:</strong> ${escapeHtml(featureOnlyMemo)}</div>` : ""}
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>신고일: ${escapeHtml(dateLabel)}</span>
+                  ${imgSrc ? `<button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(item.itemName)} (${escapeHtml(photoTypeLabel)})')" class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold hover:bg-blue-100">📷 사진 보기</button>` : ""}
+                </div>
+              </div>
+              ${actionButtonsHtml}
+            </article>
+          `;
+        }
+
+        const photoArea = imgSrc
+          ? `<div onclick="openPhotoModal('${escapeHtml(imgSrc)}', '${escapeHtml(item.itemName)} (${escapeHtml(photoTypeLabel)})')" class="cursor-pointer relative h-40 bg-slate-100 overflow-hidden group">
+               <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.itemName)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+               <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">${escapeHtml(photoTypeLabel)}</span>
+             </div>`
+          : `<div class="h-24 bg-amber-50/60 flex items-center justify-center text-xs text-amber-700/70 font-semibold border-b border-amber-100">첨부 사진 없음</div>`;
+
+        return `
+          <article class="bg-white border ${isFound ? "border-emerald-300 bg-emerald-50/20" : "border-amber-200"} rounded-2xl overflow-hidden shadow-sm flex flex-col">
+            ${photoArea}
+            <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">${escapeHtml(item.category || "기타")}</span>
+                  ${statusBadgeHtml}
+                </div>
+                <h4 class="font-extrabold text-slate-900 text-base leading-snug">${escapeHtml(item.itemName)}</h4>
+                <div class="text-xs text-slate-700 space-y-1 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                  <div><strong class="text-slate-900">👤 누가:</strong> ${escapeHtml(reporterText)}</div>
+                  <div><strong class="text-slate-900">📍 어디서:</strong> ${escapeHtml(item.location)}</div>
+                  <div><strong class="text-slate-900">🕒 언제:</strong> ${escapeHtml(whenText)}</div>
+                  ${featureOnlyMemo ? `<div><strong class="text-slate-900">📝 특징:</strong> ${escapeHtml(featureOnlyMemo)}</div>` : ""}
+                </div>
+                <div class="text-[11px] text-slate-400">신고일: ${escapeHtml(dateLabel)} · 발견 시 학생에게 직접 전달 또는 학생안전부로 인계</div>
+              </div>
+              ${actionButtonsHtml}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderPublicFeed() {
+      const grid = document.getElementById("publicFeedGrid");
+      const empty = document.getElementById("publicEmptyState");
+      const searchInput = document.getElementById("publicSearchInput");
+      const clearBtn = document.getElementById("publicSearchClear");
+      const summaryEl = document.getElementById("publicResultSummary");
+
+      const rawKeyword = (searchInput?.value || "").trim();
+      if (clearBtn) {
+        clearBtn.classList.toggle("hidden", !rawKeyword);
+      }
+
+      const keyword = rawKeyword.toLowerCase();
+      const sortVal = document.getElementById("publicSortSelect").value;
+      const startDateVal = document.getElementById("publicFilterStartDate")?.value || "";
+      const endDateVal = document.getElementById("publicFilterEndDate")?.value || "";
+      const photoOnly = Boolean(document.getElementById("publicPhotoOnlyCheck")?.checked);
+      const namedOnly = Boolean(document.getElementById("publicNamedOnlyCheck")?.checked);
+      const expiringOnly = Boolean(document.getElementById("publicExpiringOnlyCheck")?.checked);
+
+      const startMs = startDateVal ? new Date(startDateVal + "T00:00:00").getTime() : null;
+      const endMs = endDateVal ? new Date(endDateVal + "T23:59:59").getTime() : null;
+
+      let storedItems = allItems.filter(i => i.status === "보관중" && i.postType !== "lostReport");
+      document.getElementById("publicTotalCount").textContent = storedItems.length;
+
+      if (selectedPublicCategory !== "전체") {
+        const targetCat = normalizeFilterToken(selectedPublicCategory);
+        storedItems = storedItems.filter(i => normalizeFilterToken(i.category) === targetCat);
+      }
+
+      if (startMs !== null) {
+        storedItems = storedItems.filter(i => (i.createdAtMs || 0) >= startMs);
+      }
+      if (endMs !== null) {
+        storedItems = storedItems.filter(i => (i.createdAtMs || 0) <= endMs);
+      }
+      if (photoOnly) {
+        storedItems = storedItems.filter(i => Boolean(i.photoUrl));
+      }
+      if (namedOnly) {
+        storedItems = storedItems.filter(i => i.hasName === "있음");
+      }
+      if (expiringOnly) {
+        storedItems = storedItems.filter(i => getDaysRemaining(i) <= 5);
+      }
+
+      if (keyword) {
+        const numOnly = keyword.replace(/^#/, "");
+        storedItems = storedItems.filter(i => {
+          const itemNumStr = String(i.itemNumber || "");
+          if (/^\d+$/.test(numOnly) && itemNumStr === numOnly) return true;
+          const safeMemo = maskStudentNameForPublic(filterNeutralityAndRewardText(i.memo || "").cleanedText);
+          const hay = [
+            itemNumStr,
+            "#" + itemNumStr,
+            i.itemName,
+            i.location,
+            safeMemo,
+            i.category
+          ].join(" ").toLowerCase();
+          return hay.includes(keyword);
+        });
+      }
+
+      storedItems.sort((a, b) => {
+        if (sortVal === "oldest") return (a.createdAtMs || 0) - (b.createdAtMs || 0);
+        if (sortVal === "expiring") return getDaysRemaining(a) - getDaysRemaining(b);
+        return (b.approvedAtMs || b.createdAtMs || 0) - (a.approvedAtMs || a.createdAtMs || 0);
+      });
+
+      if (summaryEl) {
+        summaryEl.textContent = `보관 중 전체 ${allItems.filter(i => i.status === "보관중" && i.postType !== "lostReport").length}건 중 ${storedItems.length}건 표시`;
+      }
+
+      if (storedItems.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      const isCompactMode = publicViewMode === "compact";
+      grid.className = isCompactMode
+        ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
+        : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4";
+
+      grid.innerHTML = storedItems.map(item => {
+        const daysLeft = getDaysRemaining(item);
+        const isCash = item.category === "현금";
+        const badgeHtml = isCash
+          ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">연말까지 보관</span>`
+          : `<span class="px-2 py-0.5 rounded-full ${daysLeft <= 5 ? "bg-rose-100 text-rose-700" : "bg-blue-50 text-blue-700"} text-[11px] font-bold">보관 ${daysLeft}일 남음</span>`;
+
+        const imgSrc = toThumbnailUrl(item.photoUrl);
+        const publicCleanMemo = maskStudentNameForPublic(filterNeutralityAndRewardText(item.memo || "").cleanedText);
+        const dateLabel = item.createdAtMs ? new Date(item.createdAtMs).toLocaleDateString("ko-KR") : "";
+
+        if (isCompactMode) {
+          return `
+            <article class="bg-white border border-slate-200 hover:border-blue-300 rounded-xl p-3 shadow-sm flex flex-col justify-between gap-2 transition">
+              <div class="space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[11px] font-extrabold shrink-0">#${item.itemNumber || "-"}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">${escapeHtml(item.category)}</span>
+                    <h3 class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(item.itemName)}</h3>
+                  </div>
+                  ${badgeHtml}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">
+                  <span>📍 <strong>${escapeHtml(item.location)}</strong></span>
+                  ${item.hasName === "있음" ? `<span class="text-emerald-700 font-bold">🏷️ 이름표 있음</span>` : ""}
+                  ${dateLabel ? `<span class="text-slate-400">(${escapeHtml(dateLabel)})</span>` : ""}
+                </div>
+                ${publicCleanMemo ? `<p class="text-xs text-slate-500 line-clamp-1">${escapeHtml(publicCleanMemo)}</p>` : ""}
+              </div>
+              <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[11px]">
+                <span class="text-slate-400">학생안전부 보관 중</span>
+                ${imgSrc
+                  ? `<button type="button" onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber || ""} ${escapeHtml(item.itemName)}')" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold">📷 사진 보기</button>`
+                  : `<span class="text-slate-300">사진 없음</span>`}
+              </div>
+            </article>
+          `;
+        }
+
+        const photoArea = imgSrc
+          ? `<div onclick="openPhotoModal('${escapeHtml(imgSrc)}', '#${item.itemNumber || ""} ${escapeHtml(item.itemName)}')" class="cursor-pointer relative h-48 bg-slate-100 overflow-hidden group">
+               <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.itemName)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+               <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-xs font-extrabold">#${item.itemNumber || "-"}</span>
+             </div>`
+          : `<div class="relative h-32 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">
+               <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/80 text-white text-xs font-extrabold">#${item.itemNumber || "-"}</span>
+               사진 미등록
+             </div>`;
+
+        return `
+          <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+            ${photoArea}
+            <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-slate-500">${escapeHtml(item.category)}</span>
+                  ${badgeHtml}
+                </div>
+                <h3 class="font-extrabold text-slate-900 text-base leading-snug">${escapeHtml(item.itemName)}</h3>
+                <p class="text-xs text-slate-600">📍 습득 장소: <strong>${escapeHtml(item.location)}</strong></p>
+                ${item.hasName === "있음" ? `<p class="text-xs font-semibold text-emerald-700">🏷️ 이름표 확인됨 (본인 확인 후 수령)</p>` : ""}
+                ${publicCleanMemo ? `<p class="text-xs text-slate-500 bg-slate-50 p-2 rounded-lg">${escapeHtml(publicCleanMemo)}</p>` : ""}
+              </div>
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <span>학생안전부 보관 중</span>
+                <span>${dateLabel}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function updateBadgesAndAdmin() {
+      const pendingItems = allItems.filter(i =>
+        (i.postType === "lostReport" && i.lostReportApproved !== true) ||
+        (i.postType !== "lostReport" && i.status === "대기중")
+      );
+      const badge = document.getElementById("pendingBadgeHeader");
+      const badgeMob = document.getElementById("pendingBadgeHeaderMobile");
+      if (pendingItems.length > 0) {
+        if (badge) {
+          badge.textContent = pendingItems.length;
+          badge.classList.remove("hidden");
+        }
+        if (badgeMob) {
+          badgeMob.textContent = pendingItems.length;
+          badgeMob.classList.remove("hidden");
+        }
+      } else {
+        badge?.classList.add("hidden");
+        badgeMob?.classList.add("hidden");
+      }
+
+      if (isAdminLoggedIn) {
+        renderAdminLists();
+      }
+      renderApprovedLostBoard();
+    }
+
+    function getFilteredStoredItems() {
+      const kw = (document.getElementById("adminStoredSearchInput")?.value || "").trim().toLowerCase();
+      const sortVal = document.getElementById("adminStoredSortSelect")?.value || "newest";
+      const startDateVal = document.getElementById("adminFilterStartDate")?.value || "";
+      const endDateVal = document.getElementById("adminFilterEndDate")?.value || "";
+
+      const startMs = startDateVal ? new Date(startDateVal + "T00:00:00").getTime() : null;
+      const endMs = endDateVal ? new Date(endDateVal + "T23:59:59").getTime() : null;
+
+      let list = allItems.filter(i => i.postType !== "lostReport" && i.status !== "대기중");
+
+      if (selectedAdminStatusFilter && selectedAdminStatusFilter !== "전체상태") {
+        list = list.filter(i => classifyAdminItemStatus(i) === selectedAdminStatusFilter);
+      }
+
+      if (selectedAdminStoredCategory && selectedAdminStoredCategory !== "전체") {
+        const targetCat = normalizeFilterToken(selectedAdminStoredCategory);
+        list = list.filter(i => normalizeFilterToken(i.category) === targetCat);
+      }
+
+      if (startMs !== null) {
+        list = list.filter(i => (i.createdAtMs || 0) >= startMs);
+      }
+      if (endMs !== null) {
+        list = list.filter(i => (i.createdAtMs || 0) <= endMs);
+      }
+
+      if (kw) {
+        list = list.filter(i => {
+          const hay = [
+            String(i.itemNumber || ""),
+            i.itemName,
+            i.location,
+            i.memo,
+            i.category,
+            i.status,
+            i.recipient
+          ].join(" ").toLowerCase();
+          return hay.includes(kw);
+        });
+      }
+
+      list.sort((a, b) => {
+        if (sortVal === "numberAsc") return (a.itemNumber || 999999) - (b.itemNumber || 999999);
+        if (sortVal === "numberDesc") return (b.itemNumber || 0) - (a.itemNumber || 0);
+        if (sortVal === "oldest") return (a.createdAtMs || 0) - (b.createdAtMs || 0);
+        return (b.approvedAtMs || b.createdAtMs || 0) - (a.approvedAtMs || a.createdAtMs || 0);
+      });
+
+      return list;
+    }
+
+    function updateAdminCategoryTabCounts() {
+      const nonPendingItems = allItems.filter(i => i.postType !== "lostReport" && i.status !== "대기중");
+      const statusCounts = {
+        "보관중": 0,
+        "반환": 0,
+        "폐기": 0,
+        "나눔": 0,
+        "전체상태": nonPendingItems.length
+      };
+      nonPendingItems.forEach(item => {
+        const key = classifyAdminItemStatus(item);
+        if (statusCounts[key] !== undefined) statusCounts[key]++;
+      });
+      document.querySelectorAll("#adminStatusFilterTabs [data-count-status]").forEach(span => {
+        const stKey = span.getAttribute("data-count-status");
+        span.textContent = String(statusCounts[stKey] ?? 0);
+      });
+
+      const statusMatchedItems = (selectedAdminStatusFilter && selectedAdminStatusFilter !== "전체상태")
+        ? nonPendingItems.filter(i => classifyAdminItemStatus(i) === selectedAdminStatusFilter)
+        : nonPendingItems;
+
+      const counts = {
+        "전체": statusMatchedItems.length,
+        "교복·체육복": 0,
+        "사복·외투": 0,
+        "전자기기·귀중품": 0,
+        "학용품·잡화": 0,
+        "현금": 0
+      };
+      statusMatchedItems.forEach(item => {
+        const norm = normalizeFilterToken(item.category);
+        Object.keys(counts).forEach(catKey => {
+          if (catKey !== "전체" && normalizeFilterToken(catKey) === norm) {
+            counts[catKey]++;
+          }
+        });
+      });
+      document.querySelectorAll("#adminStoredCategoryTabs [data-count-cat]").forEach(span => {
+        const cat = span.getAttribute("data-count-cat");
+        span.textContent = String(counts[cat] ?? 0);
+      });
     }
 
     function extractFinderNamesFromItem(item) {
-      const list = [];
+      const result = [];
       if (Array.isArray(item.finderStudents) && item.finderStudents.length > 0) {
-        item.finderStudents.forEach(entry => {
-          splitMultipleStudentEntries(entry).forEach(norm => list.push(norm));
+        item.finderStudents.forEach(s => {
+          const clean = String(s || "").trim();
+          if (clean) result.push(clean);
         });
-      }
-      if (list.length === 0) {
+      } else {
         const raw = String(item.finderStudent || item.finder || extractFieldFromMemo(item.memo, "습득") || "").trim();
-        if (!raw || raw === "-" || raw === "미기재") return [];
-        splitMultipleStudentEntries(raw).forEach(norm => list.push(norm));
+        if (raw) {
+          raw.split(/[,;/]+/).map(s => s.trim()).filter(Boolean).forEach(s => result.push(s));
+        }
       }
-      return Array.from(new Set(list));
+      return Array.from(new Set(result));
     }
 
-    function computeFinderPraiseRows() {
-      const keyword = (document.getElementById("adminFinderStatsSearch")?.value || "").trim().toLowerCase();
-      const startStr = (document.getElementById("adminFinderStatsStart")?.value || "").trim();
-      const endStr = (document.getElementById("adminFinderStatsEnd")?.value || "").trim();
-      const startMs = startStr ? new Date(startStr + "T00:00:00").getTime() : null;
-      const endMs = endStr ? new Date(endStr + "T23:59:59.999").getTime() : null;
+    function getFilteredFinderStatsData() {
+      const kw = (document.getElementById("adminFinderStatsSearch")?.value || "").trim().toLowerCase();
+      const startVal = document.getElementById("adminFinderStatsStart")?.value || "";
+      const endVal = document.getElementById("adminFinderStatsEnd")?.value || "";
+      const startMs = startVal ? new Date(startVal + "T00:00:00").getTime() : null;
+      const endMs = endVal ? new Date(endVal + "T23:59:59").getTime() : null;
 
-      const foundRecords = allItems.filter(i => i.postType !== "lostReport");
+      let records = allItems.filter(i => i.postType !== "lostReport");
+      if (startMs !== null) records = records.filter(i => (i.createdAtMs || 0) >= startMs);
+      if (endMs !== null) records = records.filter(i => (i.createdAtMs || 0) <= endMs);
+
       const map = new Map();
-      let totalAttributedCount = 0;
+      let totalFinderCredits = 0;
 
-      for (const item of foundRecords) {
-        const createdMs = Number(item.createdAtMs || 0);
-        if (startMs !== null && (!createdMs || createdMs < startMs)) continue;
-        if (endMs !== null && (!createdMs || createdMs > endMs)) continue;
-
+      records.forEach(item => {
         const finders = extractFinderNamesFromItem(item);
-        if (finders.length === 0) continue;
-
-        for (const studentLabel of finders) {
-          totalAttributedCount++;
-          const existing = map.get(studentLabel) || {
+        finders.forEach(studentLabel => {
+          totalFinderCredits++;
+          const prev = map.get(studentLabel) || {
             student: studentLabel,
             count: 0,
+            returnedCount: 0,
             latestMs: 0,
             items: []
           };
-          existing.count += 1;
-          if (createdMs > existing.latestMs) existing.latestMs = createdMs;
-          existing.items.push(item.itemName || "물품");
-          map.set(studentLabel, existing);
-        }
-      }
+          prev.count += 1;
+          if (item.status === "반환완료") prev.returnedCount += 1;
+          const ms = item.createdAtMs || 0;
+          if (ms > prev.latestMs) prev.latestMs = ms;
+          prev.items.push({
+            num: item.itemNumber ? `#${item.itemNumber}` : "대기",
+            name: item.itemName || "물품",
+            date: ms ? formatKoreanDateTime(ms).slice(0, 10) : ""
+          });
+          map.set(studentLabel, prev);
+        });
+      });
 
       let rows = Array.from(map.values()).sort((a, b) => {
         if (b.count !== a.count) return b.count - a.count;
-        if (b.latestMs !== a.latestMs) return b.latestMs - a.latestMs;
-        return a.student.localeCompare(b.student, "ko");
+        return b.latestMs - a.latestMs;
       });
 
-      if (keyword) {
-        rows = rows.filter(r =>
-          r.student.toLowerCase().includes(keyword) ||
-          r.items.some(it => String(it).toLowerCase().includes(keyword))
-        );
+      if (kw) {
+        rows = rows.filter(r => r.student.toLowerCase().includes(kw));
       }
 
-      return { rows, totalStudents: map.size, totalAttributedCount };
+      return { rows, totalFinderCredits };
     }
 
     window.clearFinderStatsFilter = function() {
@@ -4704,36 +4707,31 @@
       renderFinderPraiseStats();
     };
 
-    window.renderFinderPraiseStats = function() {
+    function renderFinderPraiseStats() {
       const summaryEl = document.getElementById("adminFinderStatsSummary");
       const wrapEl = document.getElementById("adminFinderStatsTableWrap");
       if (!summaryEl || !wrapEl) return;
 
-      const { rows, totalStudents, totalAttributedCount } = computeFinderPraiseRows();
+      const { rows, totalFinderCredits } = getFilteredFinderStatsData();
       const topStudent = rows[0] ? `${rows[0].student} (${rows[0].count}건)` : "-";
-      const multiCount = rows.filter(r => r.count >= 2).length;
 
       summaryEl.innerHTML = `
         <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-          <div class="text-[11px] font-bold text-emerald-700">습득 신고 참여 학생</div>
-          <div class="text-base font-extrabold text-emerald-950">${totalStudents}명</div>
+          <div class="text-[11px] font-bold text-emerald-800">참여 학생 수</div>
+          <div class="text-base font-extrabold text-emerald-950">${rows.length}명</div>
         </div>
         <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
-          <div class="text-[11px] font-bold text-blue-700">누적 개인별 습득 실적</div>
-          <div class="text-base font-extrabold text-blue-950">${totalAttributedCount}건</div>
+          <div class="text-[11px] font-bold text-blue-800">누적 습득 기여 횟수</div>
+          <div class="text-base font-extrabold text-blue-950">${totalFinderCredits}건</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-          <div class="text-[11px] font-bold text-amber-700">2회 이상 다회 습득자</div>
-          <div class="text-base font-extrabold text-amber-950">${multiCount}명</div>
-        </div>
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <div class="text-[11px] font-bold text-slate-500">최다 습득 학생</div>
-          <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(topStudent)}</div>
+        <div class="col-span-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="text-[11px] font-bold text-amber-800">🏆 최다 습득 신고 학생</div>
+          <div class="text-sm sm:text-base font-extrabold text-amber-950 truncate">${escapeHtml(topStudent)}</div>
         </div>
       `;
 
       if (rows.length === 0) {
-        wrapEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">집계된 학생 습득물 신고 기록이 없습니다.</div>`;
+        wrapEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">습득자 학번·이름이 기록된 내역이 없습니다.</div>`;
         return;
       }
 
@@ -4741,347 +4739,293 @@
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-extrabold">
-              <th class="py-2 px-3 w-14 text-center">순위</th>
-              <th class="py-2 px-3">학번 · 이름</th>
-              <th class="py-2 px-3 w-24 text-center">습득 건수</th>
-              <th class="py-2 px-3 w-28">최근 습득일</th>
-              <th class="py-2 px-3">주요 습득 물품 내역</th>
+              <th class="py-2.5 px-3 w-14 text-center">순위</th>
+              <th class="py-2.5 px-3">습득자 학번·이름</th>
+              <th class="py-2.5 px-3 w-24 text-center">습득 건수</th>
+              <th class="py-2.5 px-3 w-24 text-center">주인 반환</th>
+              <th class="py-2.5 px-3">습득 물품 내역</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            ${rows.map((r, idx) => `
-              <tr class="hover:bg-emerald-50/40">
-                <td class="py-2 px-3 text-center font-extrabold ${idx < 3 ? "text-emerald-700" : "text-slate-500"}">${idx + 1}위</td>
-                <td class="py-2 px-3 font-extrabold text-slate-900">${escapeHtml(r.student)}</td>
-                <td class="py-2 px-3 text-center">
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-extrabold">${r.count}건</span>
-                </td>
-                <td class="py-2 px-3 font-mono text-slate-600">${r.latestMs ? formatDisplayDate(r.latestMs) : "-"}</td>
-                <td class="py-2 px-3 text-slate-600 truncate max-w-xs">${escapeHtml(r.items.slice(0, 5).join(", "))}${r.items.length > 5 ? ` 외 ${r.items.length - 5}건` : ""}</td>
-              </tr>
-            `).join("")}
+            ${rows.map((r, idx) => {
+              const rankBadge = idx === 0 ? "🥇 1위" : idx === 1 ? "🥈 2위" : idx === 2 ? "🥉 3위" : `${idx + 1}위`;
+              const historyText = r.items.map(it => `${it.num} ${it.name}${it.date ? `(${it.date})` : ""}`).join(", ");
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2.5 px-3 text-center font-extrabold text-slate-800 whitespace-nowrap">${rankBadge}</td>
+                  <td class="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(r.student)}</td>
+                  <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">${r.count}건</span></td>
+                  <td class="py-2.5 px-3 text-center font-bold text-blue-700">${r.returnedCount}건</td>
+                  <td class="py-2.5 px-3 text-slate-600">${escapeHtml(historyText)}</td>
+                </tr>
+              `;
+            }).join("")}
           </tbody>
         </table>
       `;
-    };
+    }
 
     window.exportFinderStatsToExcel = function() {
       if (typeof XLSX === "undefined") {
         alert("엑셀 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
         return;
       }
-      const { rows } = computeFinderPraiseRows();
+      const { rows } = getFilteredFinderStatsData();
       if (rows.length === 0) {
-        alert("내보낼 학생 칭찬 통계 데이터가 없습니다.");
+        alert("내보낼 습득자 통계 데이터가 없습니다.");
         return;
       }
-      const excelRows = rows.map((r, idx) => ({
+      const sheetRows = rows.map((r, idx) => ({
         "순위": idx + 1,
-        "학번·이름": r.student,
-        "습득 건수": r.count,
-        "최근 습득일": r.latestMs ? formatDisplayDate(r.latestMs) : "",
-        "습득 물품 목록": r.items.join(", ")
+        "습득자(학번·이름)": r.student,
+        "습득 신고 건수": r.count,
+        "주인 반환 완료 건수": r.returnedCount,
+        "최근 습득일": r.latestMs ? formatKoreanDateTime(r.latestMs).slice(0, 10) : "",
+        "습득 물품 상세 내역": r.items.map(it => `${it.num} ${it.name}${it.date ? `(${it.date})` : ""}`).join(" / ")
       }));
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(excelRows);
-      ws["!cols"] = [{ wch: 8 }, { wch: 20 }, { wch: 12 }, { wch: 14 }, { wch: 48 }];
+      const ws = XLSX.utils.json_to_sheet(sheetRows);
+      ws["!cols"] = [{ wch: 8 }, { wch: 22 }, { wch: 15 }, { wch: 18 }, { wch: 14 }, { wch: 50 }];
       XLSX.utils.book_append_sheet(wb, ws, "습득물_칭찬통계");
       const today = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `2026_한들물빛중_습득물신고_칭찬통계_${today}.xlsx`);
+      XLSX.writeFile(wb, `2026_학생안전부_습득물신고_칭찬통계_${today}.xlsx`);
     };
 
     function renderAdminLists() {
-      const pendingItems = allItems.filter(i => i.status === "대기중" || (i.postType === "lostReport" && i.lostReportApproved !== true));
-      const approvedLostItems = allItems.filter(i => i.postType === "lostReport" && i.lostReportApproved === true);
-      const allFoundItems = allItems.filter(i => i.postType !== "lostReport" && i.status !== "대기중");
-      const closedItems = allItems.filter(i => i.postType !== "lostReport" && (i.status === "반환완료" || i.status === "폐기완료" || i.status === "나눔완료"));
-
-      const statusBaseItems = allFoundItems.filter(item => {
-        if (selectedAdminStoredCategory === "전체") return true;
-        return normalizeFilterToken(item.category) === normalizeFilterToken(selectedAdminStoredCategory);
-      });
-
-      const statusCounts = {
-        보관중: statusBaseItems.filter(i => classifyAdminItemStatus(i) === "보관중").length,
-        반환: statusBaseItems.filter(i => classifyAdminItemStatus(i) === "반환").length,
-        폐기: statusBaseItems.filter(i => classifyAdminItemStatus(i) === "폐기").length,
-        나눔: statusBaseItems.filter(i => classifyAdminItemStatus(i) === "나눔").length,
-        전체상태: statusBaseItems.length
-      };
-      Object.entries(statusCounts).forEach(([stKey, cnt]) => {
-        const badgeEl = document.querySelector(`#adminStatusFilterTabs [data-count-status="${stKey}"]`);
-        if (badgeEl) badgeEl.textContent = String(cnt);
-      });
-
-      const catBaseItems = allFoundItems.filter(item => {
-        if (selectedAdminStatusFilter === "전체상태") return true;
-        return classifyAdminItemStatus(item) === selectedAdminStatusFilter;
-      });
-      const categoriesForCount = ["전체", "교복·체육복", "사복·외투", "전자기기·귀중품", "학용품·잡화", "현금"];
-      categoriesForCount.forEach(cat => {
-        const badgeEl = document.querySelector(`#adminStoredCategoryTabs [data-count-cat="${cat}"]`);
-        if (!badgeEl) return;
-        const cnt = cat === "전체"
-          ? catBaseItems.length
-          : catBaseItems.filter(i => normalizeFilterToken(i.category) === normalizeFilterToken(cat)).length;
-        badgeEl.textContent = String(cnt);
-      });
-
-      const startDateStr = (document.getElementById("adminFilterStartDate")?.value || "").trim();
-      const endDateStr = (document.getElementById("adminFilterEndDate")?.value || "").trim();
-      const startMs = startDateStr ? new Date(startDateStr + "T00:00:00").getTime() : null;
-      const endMs = endDateStr ? new Date(endDateStr + "T23:59:59.999").getTime() : null;
-      const adminSearchKw = (document.getElementById("adminStoredSearchInput")?.value || "").trim().toLowerCase();
-      const adminSortMode = document.getElementById("adminStoredSortSelect")?.value || "newest";
-
-      const storedItems = allFoundItems.filter(item => {
-        if (selectedAdminStatusFilter !== "전체상태") {
-          if (classifyAdminItemStatus(item) !== selectedAdminStatusFilter) return false;
-        }
-        if (selectedAdminStoredCategory !== "전체") {
-          const itemCatNorm = normalizeFilterToken(item.category);
-          const selectedCatNorm = normalizeFilterToken(selectedAdminStoredCategory);
-          if (itemCatNorm !== selectedCatNorm) return false;
-        }
-        const createdMs = Number(item.createdAtMs || 0);
-        if (startMs !== null && (!createdMs || createdMs < startMs)) return false;
-        if (endMs !== null && (!createdMs || createdMs > endMs)) return false;
-        if (adminSearchKw) {
-          const hay = `#${item.itemNumber || ""} ${item.itemName || ""} ${item.location || ""} ${item.category || ""} ${item.memo || ""}`.toLowerCase();
-          if (!hay.includes(adminSearchKw)) return false;
-        }
-        return true;
-      });
-
-      if (adminSortMode === "oldest") {
-        storedItems.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
-      } else if (adminSortMode === "numberAsc") {
-        storedItems.sort((a, b) => (Number(a.itemNumber) || 999999) - (Number(b.itemNumber) || 999999));
-      } else if (adminSortMode === "numberDesc") {
-        storedItems.sort((a, b) => (Number(b.itemNumber) || 0) - (Number(a.itemNumber) || 0));
-      } else {
-        storedItems.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-      }
+      updateAdminCategoryTabCounts();
+      renderFinderPraiseStats();
+      const pendingItems = allItems.filter(i =>
+        (i.postType === "lostReport" && i.lostReportApproved !== true) ||
+        (i.postType !== "lostReport" && i.status === "대기중")
+      );
+      const approvedLostItems = allItems
+        .filter(i => i.postType === "lostReport" && i.lostReportApproved === true)
+        .sort((a, b) => (b.approvedAtMs || b.createdAtMs || 0) - (a.approvedAtMs || a.createdAtMs || 0));
+      const storedItems = getFilteredStoredItems();
+      const closedItems = allItems
+        .filter(i => i.postType !== "lostReport" && (i.status === "반환완료" || i.status === "폐기완료" || i.status === "나눔완료"))
+        .sort((a, b) => (b.returnedAtMs || b.createdAtMs || 0) - (a.returnedAtMs || a.createdAtMs || 0));
 
       document.getElementById("adminPendingCount").textContent = pendingItems.length;
-      if (document.getElementById("adminApprovedLostCount")) {
-        document.getElementById("adminApprovedLostCount").textContent = approvedLostItems.length;
-      }
+      const approvedLostCountEl = document.getElementById("adminApprovedLostCount");
+      if (approvedLostCountEl) approvedLostCountEl.textContent = approvedLostItems.length;
       document.getElementById("adminStoredCount").textContent = storedItems.length;
       document.getElementById("adminClosedCount").textContent = closedItems.length;
 
-      const jPending = document.getElementById("adminJumpPendingCount");
-      const jStored = document.getElementById("adminJumpStoredCount");
-      const jLost = document.getElementById("adminJumpLostCount");
-      const jClosed = document.getElementById("adminJumpClosedCount");
-      const jFinder = document.getElementById("adminJumpFinderCount");
-      if (jPending) jPending.textContent = pendingItems.length;
-      if (jStored) jStored.textContent = allFoundItems.filter(i => classifyAdminItemStatus(i) === "보관중").length;
-      if (jLost) jLost.textContent = approvedLostItems.length;
-      if (jClosed) jClosed.textContent = closedItems.length;
-      if (jFinder) jFinder.textContent = computeFinderPraiseRows().totalStudents;
+      const jumpPending = document.getElementById("adminJumpPendingCount");
+      if (jumpPending) jumpPending.textContent = String(pendingItems.length);
+      const jumpLost = document.getElementById("adminJumpLostCount");
+      if (jumpLost) jumpLost.textContent = String(approvedLostItems.length);
+      const jumpStored = document.getElementById("adminJumpStoredCount");
+      if (jumpStored) jumpStored.textContent = String(storedItems.length);
+      const jumpClosed = document.getElementById("adminJumpClosedCount");
+      if (jumpClosed) jumpClosed.textContent = String(closedItems.length);
+      const jumpFinder = document.getElementById("adminJumpFinderCount");
+      if (jumpFinder) jumpFinder.textContent = String(getFilteredFinderStatsData().rows.length);
 
-      renderFinderPraiseStats();
+      const pendingList = document.getElementById("adminPendingList");
+      pendingList.innerHTML = pendingItems.length === 0
+        ? `<p class="text-xs text-slate-400 py-3">현재 승인 대기 중인 신고가 없습니다.</p>`
+        : pendingItems.map(item => {
+            const isLostPost = item.postType === "lostReport";
+            const typeBadge = isLostPost
+              ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold text-[11px]">🔎 분실물 신고(게시판용)</span>`
+              : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">📦 습득물 신고</span>`;
+            const approveBtn = isLostPost
+              ? `<button type="button" onclick="approveLostReportItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">게시판 승인</button>`
+              : `<button type="button" onclick="approvePendingItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">승인 및 채번</button>`;
+
+            const reporterInfo = item.reporterStudent ? `<span class="text-amber-800 font-bold"> · 신고자: ${escapeHtml(item.reporterStudent)}</span>` : "";
+
+            return `
+            <div class="p-3 rounded-xl border ${isLostPost ? "border-amber-200 bg-amber-50/40" : "border-amber-200 bg-amber-50/50"} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" onclick="openPhotoModal('${escapeHtml(toThumbnailUrl(item.photoUrl))}', '${escapeHtml(item.itemName)}')" class="cursor-pointer w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-14 h-14 rounded-lg bg-slate-200 flex items-center justify-center text-[11px] text-slate-500 shrink-0">사진없음</div>`}
+                <div class="text-xs space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">${typeBadge} <span class="font-bold text-slate-900">[${escapeHtml(item.category)}] ${escapeHtml(item.itemName)}</span></div>
+                  <div class="text-slate-600">장소: ${escapeHtml(item.location)}${reporterInfo}</div>
+                  ${item.memo ? `<div class="text-slate-500">${escapeHtml(item.memo)}</div>` : ""}
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">상세/수정</button>
+                ${approveBtn}
+                <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">삭제</button>
+              </div>
+            </div>
+          `;}).join("");
 
       const approvedLostListEl = document.getElementById("adminApprovedLostList");
       if (approvedLostListEl) {
         approvedLostListEl.innerHTML = approvedLostItems.length === 0
-          ? `<div class="text-xs text-slate-400 py-3 text-center">게시 중인 분실물 찾기 게시글이 없습니다.</div>`
+          ? `<p class="text-xs text-slate-400 py-3">현재 분실물 찾기 게시판에 게시 중인 글이 없습니다.</p>`
           : approvedLostItems.map(item => {
-            const whoVal = item.reporterStudent || item.finderStudent || "미기재";
-            const whenVal = item.lostWhen || extractFieldFromMemo(item.memo, "분실시기") || "-";
-            const foundDone = isLostReportFound(item);
-            return `
-              <div class="p-3 rounded-xl border ${foundDone ? "border-emerald-200 bg-emerald-50/40" : "border-amber-200 bg-amber-50/40"} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div class="min-w-0 space-y-0.5">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md ${foundDone ? "bg-emerald-600" : "bg-amber-500"} text-white text-[10px] font-bold">${foundDone ? "찾음(완료)" : "찾는 중"}</span>
-                    <span class="text-xs font-extrabold text-slate-900">${escapeHtml(item.itemName || "")}</span>
-                    <span class="text-[11px] font-bold text-amber-900">· 작성자: ${escapeHtml(whoVal)}</span>
+              const isFound = isLostReportFound(item);
+              const reporterLabel = item.reporterStudent ? `신고자: ${escapeHtml(item.reporterStudent)} · ` : "";
+              const statusChip = isFound
+                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">✅ 찾음(완료)</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">🔎 찾는 중</span>`;
+              return `
+                <div class="p-3 rounded-xl border ${isFound ? "border-emerald-200 bg-emerald-50/30" : "border-amber-200 bg-amber-50/30"} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div class="space-y-0.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${statusChip}
+                      <span class="font-extrabold text-slate-900">[${escapeHtml(item.category || "기타")}] ${escapeHtml(item.itemName)}</span>
+                    </div>
+                    <div class="text-slate-600">${reporterLabel}분실장소: ${escapeHtml(item.location)} · ${escapeHtml(item.memo || "")}</div>
                   </div>
-                  <div class="text-xs text-slate-600">분실시기: ${escapeHtml(whenVal)} · 분실장소: ${escapeHtml(item.location || "-")}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="toggleLostReportFoundStatus('${item.id}')" class="px-2.5 py-1.5 rounded-xl ${isFound ? "bg-slate-200 text-slate-800" : "bg-emerald-600 text-white"} text-xs font-bold">
+                      ${isFound ? "찾는 중 전환" : "찾음(완료) 처리"}
+                    </button>
+                    <button type="button" onclick="openLostPostEditByAuthorOrAdmin('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">수정</button>
+                    <button type="button" onclick="deleteLostPostByAuthorOrAdmin('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">삭제</button>
+                  </div>
+                </div>
+              `;
+            }).join("");
+      }
+
+      const validStoredIds = new Set(storedItems.map(i => i.id));
+      Array.from(selectedStoredIds).forEach(id => {
+        if (!validStoredIds.has(id)) selectedStoredIds.delete(id);
+      });
+      const selCountEl = document.getElementById("selectedStoredCount");
+      if (selCountEl) selCountEl.textContent = String(selectedStoredIds.size);
+
+      const selectAllCheckbox = document.getElementById("adminSelectAllStored");
+      if (selectAllCheckbox) {
+        selectAllCheckbox.checked = storedItems.length > 0 && storedItems.every(i => selectedStoredIds.has(i.id));
+      }
+
+      const storedList = document.getElementById("adminStoredList");
+      storedList.innerHTML = storedItems.length === 0
+        ? `<p class="text-xs text-slate-400 py-3">조건에 맞는 물품이 없습니다.</p>`
+        : storedItems.map(item => {
+            const daysLeft = getDaysRemaining(item);
+            const isChecked = selectedStoredIds.has(item.id);
+            const createdDateLabel = item.createdAtMs ? new Date(item.createdAtMs).toLocaleDateString("ko-KR") : "날짜미상";
+            const statusType = classifyAdminItemStatus(item);
+            const statusBadgeMap = {
+              "보관중": `<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">📦 보관중 (${daysLeft}일 남음)</span>`,
+              "반환": `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">🤝 반환완료</span>`,
+              "폐기": `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">🗑️ 폐기완료</span>`,
+              "나눔": `<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold">🎁 나눔완료</span>`
+            };
+            const isAlreadyReturned = statusType === "반환";
+            return `
+              <div class="p-3 rounded-xl border ${isChecked ? "border-rose-300 bg-rose-50/40" : "border-slate-200"} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleStoredSelection('${item.id}', this.checked)"
+                    class="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0 cursor-pointer" />
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold shrink-0">#${item.itemNumber || "-"}</span>
+                  ${item.photoUrl ? `<img src="${escapeHtml(toThumbnailUrl(item.photoUrl))}" onclick="openPhotoModal('${escapeHtml(toThumbnailUrl(item.photoUrl))}', '#${item.itemNumber || ""} ${escapeHtml(item.itemName)}')" class="cursor-pointer w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0" />` : ""}
+                  <div class="text-xs min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-bold text-slate-900 truncate">${escapeHtml(item.itemName)}</span>
+                      ${statusBadgeMap[statusType] || ""}
+                    </div>
+                    <div class="text-slate-500 truncate">${escapeHtml(item.category)} · ${escapeHtml(item.location)} · 등록일 ${createdDateLabel}${item.recipient ? ` · 수령자: ${escapeHtml(item.recipient)}` : ""}</div>
+                  </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="toggleLostReportFoundStatus('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">${foundDone ? "찾는중 복귀" : "찾음 처리"}</button>
-                  <button type="button" onclick="openLostPostEditByAuthorOrAdmin('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold">수정</button>
-                  <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">삭제</button>
+                  <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">상세/수정</button>
+                  ${isAlreadyReturned ? "" : `<button type="button" onclick="markReturnedItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">반환 완료</button>`}
+                  <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">삭제</button>
                 </div>
               </div>
             `;
           }).join("");
-      }
 
-      const pendingListEl = document.getElementById("adminPendingList");
-      pendingListEl.innerHTML = pendingItems.length === 0
-        ? `<div class="text-xs text-slate-400 py-4 text-center">현재 승인 대기 중인 신고가 없습니다.</div>`
-        : pendingItems.map(item => {
-          const isLostReq = item.postType === "lostReport";
-          return `
-          <div class="p-3 rounded-xl border ${isLostReq ? "border-orange-200 bg-orange-50/50" : "border-amber-200 bg-amber-50/40"} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              ${item.photoUrl ? `<img src="${escapeHtml(item.photoUrl)}" class="w-16 h-16 rounded-lg object-cover border border-slate-200 shrink-0 cursor-pointer" onclick="openPhotoModal('${escapeHtml(item.photoUrl)}', '${escapeHtml(item.itemName || "")}')" />` : `<div class="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center text-xs text-slate-400 shrink-0">${isLostReq ? "분실신고" : "무사진"}</div>`}
-              <div class="min-w-0 space-y-0.5">
-                <div class="flex items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md ${isLostReq ? "bg-orange-600 text-white" : "bg-amber-200 text-amber-900"} text-[10px] font-bold">${isLostReq ? "🔎 분실물 찾기 게시판 요청" : "습득물 신고"}</span>
-                  <span class="text-xs font-bold text-slate-500">${escapeHtml(item.category || "")}</span>
-                </div>
-                <div class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.itemName || "")}</div>
-                <div class="text-xs text-slate-600">${isLostReq ? "분실 장소" : "습득 장소"}: ${escapeHtml(item.location || "-")} ${item.hasName === "있음" ? "· 🏷️ 이름표 있음" : ""}</div>
-                ${(item.finderStudent || item.reporterStudent || item.finder) ? `<div class="text-[11px] font-bold text-emerald-700">${isLostReq ? "신고자" : "습득자"} 학번·이름: ${escapeHtml(item.finderStudent || item.reporterStudent || item.finder)}</div>` : ""}
-                ${item.memo ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(item.memo)}</div>` : ""}
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="${isLostReq ? `approveLostReportItem('${item.id}')` : `approvePendingItem('${item.id}')`}" class="px-3.5 py-2 rounded-xl ${isLostReq ? "bg-orange-600 hover:bg-orange-700" : "bg-emerald-600 hover:bg-emerald-700"} text-white text-xs font-extrabold shadow-sm">${isLostReq ? "게시판 승인" : "승인 및 번호부여"}</button>
-              <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold">상세·수정</button>
-              <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">삭제</button>
-            </div>
+      const closedList = document.getElementById("adminClosedList");
+      closedList.innerHTML = closedItems.slice(0, 20).map(item => `
+        <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-600">
+          <div class="truncate">
+            <span class="font-bold text-slate-800">#${item.itemNumber || "-"}</span>
+            <span class="ml-1.5">${escapeHtml(item.itemName)}</span>
+            <span class="ml-1.5 text-slate-400">(${escapeHtml(item.location)})</span>
           </div>
-        `;
-        }).join("");
-
-      const storedListEl = document.getElementById("adminStoredList");
-      storedListEl.innerHTML = storedItems.length === 0
-        ? `<div class="text-xs text-slate-400 py-4 text-center">해당 조건에 맞는 물품이 없습니다.</div>`
-        : storedItems.map(item => {
-          const isChecked = selectedStoredIds.has(item.id);
-          const statusCategory = classifyAdminItemStatus(item);
-          const statusBadgeHtml = statusCategory === "보관중"
-            ? `<span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">📦 보관중</span>`
-            : statusCategory === "반환"
-              ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">🤝 반환</span>`
-              : statusCategory === "폐기"
-                ? `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">🗑️ 폐기</span>`
-                : `<span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-bold">🎁 나눔</span>`;
-          return `
-          <div class="p-3 rounded-xl border border-slate-200 hover:border-blue-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <input type="checkbox" data-id="${item.id}" ${isChecked ? "checked" : ""}
-                onchange="toggleStoredSelection('${item.id}', this.checked)"
-                class="stored-item-checkbox w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0 cursor-pointer" />
-              ${item.photoUrl ? `<img src="${escapeHtml(item.photoUrl)}" class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0 cursor-pointer" onclick="openPhotoModal('${escapeHtml(item.photoUrl)}', '#${item.itemNumber || ""} ${escapeHtml(item.itemName || "")}')" />` : `<div class="w-14 h-14 rounded-lg bg-slate-100 flex items-center justify-center text-[11px] text-slate-400 shrink-0">무사진</div>`}
-              <div class="min-w-0 space-y-0.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono text-xs font-extrabold">#${item.itemNumber || "-"}</span>
-                  ${statusBadgeHtml}
-                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">${escapeHtml(item.category || "")}</span>
-                  <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.itemName || "")}</span>
-                </div>
-                <div class="text-xs text-slate-500 truncate">${escapeHtml(item.location || "-")} · ${item.category === "현금" ? "연말 기증" : `잔여 ${getRemainingDays(item.createdAtMs)}일`} ${item.hasName === "있음" ? "· 🏷️ 이름표" : ""}</div>
-                ${(item.finderStudent || item.reporterStudent || item.finder) ? `<div class="text-[11px] font-bold text-emerald-700 truncate">습득자: ${escapeHtml(item.finderStudent || item.reporterStudent || item.finder)}</div>` : ""}
-                ${item.memo ? `<div class="text-[11px] text-slate-600 truncate">${escapeHtml(item.memo)}</div>` : ""}
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">상세·수정</button>
-              ${statusCategory === "보관중"
-                ? `<button type="button" onclick="markReturnedItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">반환 완료</button>`
-                : ""}
-              <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">삭제</button>
-            </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="px-2 py-0.5 rounded-full ${item.status === "반환완료" ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-700"} font-bold text-[11px]">${escapeHtml(item.status)}</span>
+            <button type="button" onclick="openAdminEditModal('${item.id}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-[11px]">상세/수정</button>
+            <button type="button" onclick="deleteItemDoc('${item.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px]">삭제</button>
           </div>
-        `;
-        }).join("");
-
-      updateSelectedStoredCounter();
-
-      const closedListEl = document.getElementById("adminClosedList");
-      closedListEl.innerHTML = closedItems.length === 0
-        ? `<div class="text-xs text-slate-400 py-3 text-center">완료된 내역이 없습니다.</div>`
-        : closedItems.slice(0, 15).map(item => `
-          <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2 text-xs">
-            <div class="truncate">
-              <span class="font-mono font-bold text-slate-500">#${item.itemNumber || "-"}</span>
-              <span class="font-bold text-slate-800 ml-1.5">${escapeHtml(item.itemName || "")}</span>
-              <span class="text-slate-400 ml-1">(${escapeHtml(item.location || "")})</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" onclick="openAdminEditModal('${item.id}')" class="text-[11px] font-bold text-blue-600 hover:underline">수정</button>
-              <button type="button" onclick="deleteItemDoc('${item.id}')" class="text-[11px] font-bold text-rose-600 hover:underline">삭제</button>
-              <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 font-bold">${escapeHtml(item.status || "")}</span>
-            </div>
-          </div>
-        `).join("");
+        </div>
+      `).join("");
     }
 
-    document.querySelectorAll("#publicCategoryTabs .chip-btn").forEach(btn => {
+    window.openPhotoModal = function(src, title) {
+      document.getElementById("photoModalImg").src = src;
+      document.getElementById("photoModalTitle").textContent = title || "분실물 사진";
+      document.getElementById("photoModal").classList.remove("hidden");
+    };
+    window.closePhotoModal = function() {
+      document.getElementById("photoModal").classList.add("hidden");
+    };
+
+    document.querySelectorAll("#publicCategoryTabs button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#publicCategoryTabs .chip-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
         selectedPublicCategory = btn.dataset.cat;
+        document.querySelectorAll("#publicCategoryTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
         renderPublicFeed();
       });
     });
 
-    document.querySelectorAll("#lostBoardCategoryTabs .chip-btn").forEach(btn => {
+    document.querySelectorAll("#lostBoardCategoryTabs button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#lostBoardCategoryTabs .chip-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
         selectedLostBoardCategory = btn.dataset.cat;
+        document.querySelectorAll("#lostBoardCategoryTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
         renderApprovedLostBoard();
       });
     });
 
-    document.getElementById("lostBoardSearchInput")?.addEventListener("input", () => {
-      renderApprovedLostBoard();
-    });
+    document.getElementById("lostBoardSearchInput")?.addEventListener("input", renderApprovedLostBoard);
 
-    document.querySelectorAll("#adminStoredCategoryTabs .chip-btn").forEach(btn => {
+    document.querySelectorAll("#adminStoredCategoryTabs button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#adminStoredCategoryTabs .chip-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
         selectedAdminStoredCategory = btn.dataset.cat;
+        document.querySelectorAll("#adminStoredCategoryTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
         renderAdminLists();
       });
     });
 
-    document.querySelectorAll("#adminStatusFilterTabs .chip-btn").forEach(btn => {
+    document.querySelectorAll("#adminStatusFilterTabs button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#adminStatusFilterTabs .chip-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
         selectedAdminStatusFilter = btn.dataset.statusFilter;
+        document.querySelectorAll("#adminStatusFilterTabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
         renderAdminLists();
       });
     });
 
-    document.getElementById("publicSearchInput").addEventListener("input", () => {
-      renderPublicFeed();
-    });
+    document.getElementById("publicSearchInput").addEventListener("input", renderPublicFeed);
+    document.getElementById("publicSortSelect").addEventListener("change", renderPublicFeed);
 
-    document.getElementById("publicSortSelect")?.addEventListener("change", () => {
-      renderPublicFeed();
-    });
-
-    document.querySelectorAll("#reportCategoryGroup .chip-btn").forEach(btn => {
+    document.querySelectorAll("#reportCategoryGroup button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#reportCategoryGroup .chip-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
         selectedReportCategory = btn.dataset.cat;
-        document.getElementById("foodPolicyNotice").classList.toggle("hidden", selectedReportCategory !== "음식물");
-        const isCloth = selectedReportCategory === "교복·체육복" || selectedReportCategory === "사복·외투";
-        document.getElementById("clothingQuickPanel").classList.toggle("hidden", !isCloth);
-      });
-    });
-
-    document.querySelectorAll("#lostPhotoTypeGroup .chip-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#lostPhotoTypeGroup .chip-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll("#reportCategoryGroup button").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        lostPhotoState.photoType = btn.dataset.photoType || "물품 사진";
+        const isClothing = selectedReportCategory === "교복·체육복" || selectedReportCategory === "사복·외투";
+        document.getElementById("clothingQuickPanel").classList.toggle("hidden", !isClothing);
+        document.getElementById("foodPolicyNotice").classList.toggle("hidden", selectedReportCategory !== "음식물");
       });
     });
 
-    document.querySelectorAll("#clothingQuickPanel .chip-btn").forEach(btn => {
+    document.querySelectorAll("#clothingQuickPanel button[data-group]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const group = btn.dataset.group;
+        const grp = btn.dataset.group;
         const val = btn.dataset.val;
-        const already = quickSelection[group] === val;
-        document.querySelectorAll(`#clothingQuickPanel .chip-btn[data-group="${group}"]`).forEach(b => b.classList.remove("active"));
+        const already = btn.classList.contains("active");
+        document.querySelectorAll(`#clothingQuickPanel button[data-group="${grp}"]`).forEach(b => b.classList.remove("active"));
         if (already) {
-          quickSelection[group] = "";
+          quickSelection[grp] = "";
         } else {
           btn.classList.add("active");
-          quickSelection[group] = val;
+          quickSelection[grp] = val;
         }
         const parts = [quickSelection.brand, quickSelection.item, quickSelection.size].filter(Boolean);
         if (parts.length > 0) {
@@ -5092,34 +5036,33 @@
 
     window.resetQuickChips = function() {
       quickSelection = { item: "", brand: "", size: "" };
-      document.querySelectorAll("#clothingQuickPanel .chip-btn").forEach(b => b.classList.remove("active"));
-      document.getElementById("reportItemName").value = "";
+      document.querySelectorAll("#clothingQuickPanel button[data-group]").forEach(b => b.classList.remove("active"));
     };
 
     let adminQuickSelection = { item: "", brand: "", size: "" };
 
-    document.querySelectorAll("#adminCategoryGroup .chip-btn").forEach(btn => {
+    document.querySelectorAll("#adminCategoryGroup button").forEach(btn => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll("#adminCategoryGroup .chip-btn").forEach(b => b.classList.remove("active"));
+        const cat = btn.dataset.cat;
+        document.getElementById("adminCategory").value = cat;
+        document.querySelectorAll("#adminCategoryGroup button").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
-        const chosenCat = btn.dataset.cat;
-        document.getElementById("adminCategory").value = chosenCat;
-        const isCloth = chosenCat === "교복·체육복" || chosenCat === "사복·외투";
-        document.getElementById("adminClothingQuickPanel")?.classList.toggle("hidden", !isCloth);
+        const isClothing = cat === "교복·체육복" || cat === "사복·외투";
+        document.getElementById("adminClothingQuickPanel").classList.toggle("hidden", !isClothing);
       });
     });
 
-    document.querySelectorAll("#adminClothingQuickPanel .chip-btn").forEach(btn => {
+    document.querySelectorAll("#adminClothingQuickPanel button[data-group]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const group = btn.dataset.group;
+        const grp = btn.dataset.group;
         const val = btn.dataset.val;
-        const already = adminQuickSelection[group] === val;
-        document.querySelectorAll(`#adminClothingQuickPanel .chip-btn[data-group="${group}"]`).forEach(b => b.classList.remove("active"));
+        const already = btn.classList.contains("active");
+        document.querySelectorAll(`#adminClothingQuickPanel button[data-group="${grp}"]`).forEach(b => b.classList.remove("active"));
         if (already) {
-          adminQuickSelection[group] = "";
+          adminQuickSelection[grp] = "";
         } else {
           btn.classList.add("active");
-          adminQuickSelection[group] = val;
+          adminQuickSelection[grp] = val;
         }
         const parts = [adminQuickSelection.brand, adminQuickSelection.item, adminQuickSelection.size].filter(Boolean);
         if (parts.length > 0) {
@@ -5130,102 +5073,98 @@
 
     window.resetAdminQuickChips = function() {
       adminQuickSelection = { item: "", brand: "", size: "" };
-      document.querySelectorAll("#adminClothingQuickPanel .chip-btn").forEach(b => b.classList.remove("active"));
-      const inp = document.getElementById("adminItemName");
-      if (inp) inp.value = "";
+      document.querySelectorAll("#adminClothingQuickPanel button[data-group]").forEach(b => b.classList.remove("active"));
     };
 
-    window.setAdminQuickLocation = function(locText) {
-      const inp = document.getElementById("adminLocation");
-      if (inp) {
-        inp.value = locText;
-        inp.focus();
+    window.setAdminQuickLocation = function(locName) {
+      const locInput = document.getElementById("adminLocation");
+      if (locInput) locInput.value = locName;
+    };
+
+    document.querySelectorAll("#lostPhotoTypeGroup button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        lostPhotoState.photoType = btn.dataset.photoType;
+        document.querySelectorAll("#lostPhotoTypeGroup button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    const DISPLAY_PREF_KEY = "hdl_lost_found_display_pref_v1";
+    const DEFAULT_DISPLAY_PREF = {
+      fontFamily: "'Pretendard', sans-serif",
+      scale: "16.5px"
+    };
+
+    function loadSavedDisplayPref() {
+      try {
+        const raw = localStorage.getItem(DISPLAY_PREF_KEY);
+        if (!raw) return { ...DEFAULT_DISPLAY_PREF };
+        const parsed = JSON.parse(raw);
+        return {
+          fontFamily: parsed.fontFamily || DEFAULT_DISPLAY_PREF.fontFamily,
+          scale: parsed.scale || DEFAULT_DISPLAY_PREF.scale
+        };
+      } catch (_) {
+        return { ...DEFAULT_DISPLAY_PREF };
       }
-    };
+    }
 
-    window.openPhotoModal = function(src, title) {
-      document.getElementById("photoModalImg").src = src;
-      document.getElementById("photoModalTitle").textContent = title || "분실물 사진";
-      document.getElementById("photoModal").classList.remove("hidden");
-    };
+    function syncDisplayPrefUI(pref) {
+      document.documentElement.style.setProperty("--app-font", pref.fontFamily);
+      document.documentElement.style.setProperty("--app-scale", pref.scale);
 
-    window.closePhotoModal = function() {
-      document.getElementById("photoModal").classList.add("hidden");
-      document.getElementById("photoModalImg").src = "";
-    };
+      const fontSel = document.getElementById("fontFamilySelect");
+      if (fontSel) fontSel.value = pref.fontFamily;
 
-    const DISPLAY_PREFS_KEY = "hdl_lost_found_display_prefs_v1";
-    const DEFAULT_FONT_FAMILY = "'Pretendard', sans-serif";
-    const DEFAULT_FONT_SCALE = "16.5px";
-
-    window.toggleDisplaySettingsPanel = function() {
-      const bar = document.getElementById("displaySettingsBar");
-      if (!bar) return;
-      bar.classList.toggle("hidden");
-    };
-
-    function syncScaleButtons(activeScale) {
       document.querySelectorAll(".scale-preset-btn").forEach(btn => {
-        const isSelected = btn.dataset.scale === activeScale;
+        const isSelected = btn.dataset.scale === pref.scale;
         btn.className = isSelected
           ? "scale-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-blue-600 bg-blue-600 text-white"
           : "scale-preset-btn px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700";
       });
     }
 
-    window.setDisplayScale = function(scaleVal) {
-      document.documentElement.style.setProperty("--app-scale", scaleVal);
-      syncScaleButtons(scaleVal);
-      const currentFont = document.getElementById("fontFamilySelect")?.value || DEFAULT_FONT_FAMILY;
-      try {
-        localStorage.setItem(DISPLAY_PREFS_KEY, JSON.stringify({ font: currentFont, scale: scaleVal }));
-      } catch (_) {}
+    window.toggleDisplaySettingsPanel = function() {
+      const bar = document.getElementById("displaySettingsBar");
+      if (bar) bar.classList.toggle("hidden");
     };
 
     window.applyDisplaySettings = function() {
-      const selectEl = document.getElementById("fontFamilySelect");
-      const chosenFont = selectEl ? selectEl.value : DEFAULT_FONT_FAMILY;
-      document.documentElement.style.setProperty("--app-font", chosenFont);
-      const currentScale = getComputedStyle(document.documentElement).getPropertyValue("--app-scale").trim() || DEFAULT_FONT_SCALE;
-      try {
-        localStorage.setItem(DISPLAY_PREFS_KEY, JSON.stringify({ font: chosenFont, scale: currentScale }));
-      } catch (_) {}
+      const current = loadSavedDisplayPref();
+      const fontSel = document.getElementById("fontFamilySelect");
+      const next = {
+        fontFamily: fontSel ? fontSel.value : current.fontFamily,
+        scale: current.scale
+      };
+      try { localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify(next)); } catch (_) {}
+      syncDisplayPrefUI(next);
+    };
+
+    window.setDisplayScale = function(scaleVal) {
+      const current = loadSavedDisplayPref();
+      const next = {
+        fontFamily: current.fontFamily,
+        scale: scaleVal
+      };
+      try { localStorage.setItem(DISPLAY_PREF_KEY, JSON.stringify(next)); } catch (_) {}
+      syncDisplayPrefUI(next);
     };
 
     window.resetDisplaySettings = function() {
-      const selectEl = document.getElementById("fontFamilySelect");
-      if (selectEl) selectEl.value = DEFAULT_FONT_FAMILY;
-      document.documentElement.style.setProperty("--app-font", DEFAULT_FONT_FAMILY);
-      document.documentElement.style.setProperty("--app-scale", DEFAULT_FONT_SCALE);
-      syncScaleButtons(DEFAULT_FONT_SCALE);
-      try {
-        localStorage.removeItem(DISPLAY_PREFS_KEY);
-      } catch (_) {}
+      try { localStorage.removeItem(DISPLAY_PREF_KEY); } catch (_) {}
+      syncDisplayPrefUI({ ...DEFAULT_DISPLAY_PREF });
     };
 
-    (function initSavedDisplayPrefs() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(DISPLAY_PREFS_KEY) || "null");
-        if (saved && saved.font) {
-          document.documentElement.style.setProperty("--app-font", saved.font);
-          const selectEl = document.getElementById("fontFamilySelect");
-          if (selectEl) selectEl.value = saved.font;
-        }
-        if (saved && saved.scale) {
-          document.documentElement.style.setProperty("--app-scale", saved.scale);
-          syncScaleButtons(saved.scale);
-        } else {
-          syncScaleButtons(DEFAULT_FONT_SCALE);
-        }
-      } catch (_) {
-        syncScaleButtons(DEFAULT_FONT_SCALE);
-      }
-    })();
+    syncDisplayPrefUI(loadSavedDisplayPref());
 
-    syncPublicViewModeButtons();
-    syncLostBoardViewModeButtons();
-    refreshStorageSwitcherBadges();
-    renderPublicFeed();
+    const itemsQuery = query(itemsCol, orderBy("createdAtMs", "desc"));
+    onSnapshot(itemsQuery, (snapshot) => {
+      allItems = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderPublicFeed();
+      updateBadgesAndAdmin();
+    }, (error) => {
+      console.error("실시간 조회 오류:", error);
+    });
   </script>
 </body>
 </html>
